@@ -13,6 +13,7 @@ export const strings = {
     delete: 'Delete',
     deleting: 'Deleting...',
     back: 'Back',
+    close: 'Close',
     private: 'Private',
     public: 'Public',
     cores: 'cores',
@@ -236,6 +237,36 @@ export const strings = {
     bannerAction: 'Get script',
     bannerHint: 'Always available via the',
     bannerHintIcon: 'in the toolbar.',
+  },
+
+  // The Open in VS Code button and its setup dialog. Sentences with an inline link are assembled in the
+  // component from the fragments around the link text.
+  vscode: {
+    open: 'Open in VS Code',
+    openAgain: 'Open VS Code',
+    copySsh: 'Copy ssh command',
+    copied: 'Copied!',
+    copyCommand: (command: string) => `Copy ${command}`,
+    dialogTitle: 'Open in VS Code',
+    dialogIntro:
+      'VS Code opens this workspace over SSH through the kubectl-workspace plugin. If VS Code did not open, set up this machine once, then click the button again.',
+    stepEditorBefore: 'Install',
+    stepEditorLink: 'VS Code',
+    stepEditorMid: 'and its',
+    stepExtensionLink: 'Remote - SSH extension',
+    stepKubectlBefore: 'Configure kubectl for this cluster from the',
+    stepKubectlLink: 'Kubectl Access page',
+    stepPluginBefore: 'Install the kubectl-workspace plugin from its',
+    stepPluginLink: 'releases page',
+    stepPluginAfter: ': unpack the archive for your system and put the kubectl-workspace binary on your PATH.',
+    stepSshConfig: 'Once per cluster, install the SSH configuration entry:',
+    stepConnect: 'Then open the workspace with the button, or from a terminal:',
+    stepOpenCommand: 'The plugin can also launch the editor, whichever cluster name your SSH entry uses; --editor cursor opens Cursor instead:',
+    aliasNote: (cluster: string) =>
+      `The alias uses the cluster name "${cluster}", which the plugin derives from the kubectl context the Kubectl Access page sets up. An entry installed with --cluster-name needs that name instead.`,
+    vscodeUrl: 'https://code.visualstudio.com/',
+    remoteSshUrl: 'https://marketplace.visualstudio.com/items?itemName=ms-vscode-remote.remote-ssh',
+    releasesUrl: 'https://github.com/jupyter-infra/kubectl-workspace/releases',
   },
 
   error: {

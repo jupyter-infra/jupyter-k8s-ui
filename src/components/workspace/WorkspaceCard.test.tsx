@@ -1,5 +1,5 @@
 import { describe, test, expect, mock, beforeEach } from 'bun:test';
-import { render, screen, cleanup, act, fireEvent, waitFor } from '@testing-library/react';
+import { render, screen, cleanup, act, fireEvent, waitFor, within } from '@testing-library/react';
 import { useLocation } from 'react-router-dom';
 import { TestProviders, makeWorkspace, makeQueryClient } from '../../test-utils';
 
@@ -8,11 +8,24 @@ import { TestProviders, makeWorkspace, makeQueryClient } from '../../test-utils'
 // test file that runs after this one: bun module mocks are process-global and never
 // restored, and file order varies by filesystem, so a barrel mock breaks other suites
 // only on some machines.
+// What GET /cluster-access returns on a deployment whose Kubectl Access page is configured.
+const clusterAccess = {
+  clusterName: 'eks-demo',
+  apiServer: 'https://api.example.com',
+  caCertBase64: '',
+  oidcIssuerUrl: 'https://issuer.example.com',
+  oidcClientId: 'web-app',
+  oidcClientSecret: '',
+  oidcCallbackPort: 9800,
+};
+const getClusterAccess = mock(async () => clusterAccess);
+
 mock.module('../../api/client', () => ({
   apiClient: {
     startWorkspace: mock(async () => ({})),
     stopWorkspace: mock(async () => ({})),
     deleteWorkspace: mock(async () => ({})),
+    getClusterAccess,
   },
   ApiError: class ApiError extends Error {},
 }));
@@ -219,5 +232,69 @@ describe('WorkspaceCard navigation', () => {
     await renderCard(ws, <LocationProbe />);
     fireEvent.click(screen.getByRole('button', { name: /details/i }));
     await waitFor(() => expect(screen.getByTestId('location').textContent).toBe('/workspace/test-ws?namespace=team-b'));
+  });
+});
+
+describe('WorkspaceCard SSH access', () => {
+  const sshWorkspace = (overrides: Parameters<typeof makeWorkspace>[0] = {}) =>
+    makeWorkspace({
+      owner: 'alice',
+      status: {
+        accessURL: 'https://ws.example.com',
+        conditions: [{ type: 'Available', status: 'True', reason: 'Ready', message: '' }],
+        connectionTypes: ['web-ui', 'ssh-over-websocket'],
+      },
+      ...overrides,
+    });
+
+  test('a Running workspace listing ssh-over-websocket gets the VS Code link to its alias and the ssh copy button', async () => {
+    await renderCard(sshWorkspace());
+    const link = await screen.findByRole('link', { name: /open in vs code/i });
+    expect(link.getAttribute('href')).toBe('vscode://vscode-remote/ssh-remote+test-ws.default.eks-demo.jk8s/home/jovyan?windowId=_blank');
+    expect(screen.getByRole('button', { name: /copy ssh command/i })).toBeDefined();
+    expect(screen.getByRole('button', { name: /^open$/i })).toBeDefined();
+  });
+
+  test('a status without connectionTypes keeps the browser Open button only', async () => {
+    await renderCard(makeWorkspace({ owner: 'alice' }));
+    expect(screen.getByRole('button', { name: /^open$/i })).toBeDefined();
+    expect(screen.queryByRole('link', { name: /open in vs code/i })).toBeNull();
+    expect(screen.queryByRole('button', { name: /copy ssh command/i })).toBeNull();
+  });
+
+  test('without the cluster access configuration the alias cannot be built, so the SSH buttons stay hidden', async () => {
+    getClusterAccess.mockRejectedValueOnce(new Error('Cluster access configuration not available'));
+    await renderCard(sshWorkspace());
+    await act(async () => {
+      await new Promise((r) => setTimeout(r, 0));
+    });
+    expect(screen.queryByRole('link', { name: /open in vs code/i })).toBeNull();
+    expect(screen.queryByRole('button', { name: /copy ssh command/i })).toBeNull();
+  });
+
+  test('the ssh copy button puts the ssh command for the alias on the clipboard', async () => {
+    await renderCard(sshWorkspace({ metadata: { namespace: 'team-b' } }));
+    const button = await screen.findByRole('button', { name: /copy ssh command/i });
+    await act(async () => {
+      fireEvent.click(button);
+    });
+    expect(await navigator.clipboard.readText()).toBe('ssh test-ws.team-b.eks-demo.jk8s');
+  });
+
+  test('clicking Open in VS Code opens the setup dialog whose commands carry the context, the alias and the workspace', async () => {
+    await renderCard(sshWorkspace({ metadata: { namespace: 'team-b' } }));
+    const link = await screen.findByRole('link', { name: /open in vs code/i });
+    await act(async () => {
+      fireEvent.click(link);
+    });
+    const dialog = screen.getByRole('dialog');
+    expect(within(dialog).getByText('kubectl workspace ssh-config --write --context eks-demo')).toBeDefined();
+    expect(within(dialog).getByText('ssh test-ws.team-b.eks-demo.jk8s')).toBeDefined();
+    expect(within(dialog).getByText('kubectl workspace open test-ws -n team-b')).toBeDefined();
+    expect(
+      within(dialog)
+        .getByRole('link', { name: /^open vs code$/i })
+        .getAttribute('href'),
+    ).toBe(link.getAttribute('href'));
   });
 });

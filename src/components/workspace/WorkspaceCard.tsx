@@ -3,7 +3,7 @@ import { PlayArrow, Stop, OpenInNew, MoreVert, Delete, Circle, Speed, Memory, De
 import { useState } from 'react';
 import { useNamespacedNavigate } from '../../hooks';
 import type { Workspace } from '../../types';
-import { useStartWorkspace, useStopWorkspace, useDeleteWorkspace } from '../../api';
+import { useStartWorkspace, useStopWorkspace, useDeleteWorkspace, useClusterAccess } from '../../api';
 import { useAuth } from '../../context';
 import { ConfirmDialog } from '../ui/ConfirmDialog';
 import {
@@ -16,8 +16,10 @@ import {
   acceleratorLimits,
   formatCpuCores,
   formatMemoryGiB,
+  canOpenOverSsh,
 } from '../../utils';
 import { getAppTypeLogo } from '../icons/appTypeLogo';
+import { OpenInVSCodeButton, CopySshCommandIconButton } from './VSCodeAccess';
 import { strings, ACCELERATOR_LABELS } from '../../constants';
 import styles from './WorkspaceCard.module.css';
 
@@ -48,6 +50,10 @@ export function WorkspaceCard({ workspace }: WorkspaceCardProps) {
   const ownerMatch = checkIsOwner(owner, user?.k8sUser);
 
   const canOpen = workspaceStatus === 'Running' && accessURL && isOwnerOrPublic(workspace, user?.k8sUser);
+  const sshOffered = canOpenOverSsh(workspace, user?.k8sUser);
+  // The SSH alias carries the cluster name the Kubectl Access page is configured with; the SSH buttons wait for it.
+  const { data: clusterAccess } = useClusterAccess(sshOffered);
+  const sshClusterName = sshOffered ? clusterAccess?.clusterName : undefined;
   const isRunning = spec.desiredStatus === 'Running';
 
   const handleOpen = () => {
@@ -154,6 +160,12 @@ export function WorkspaceCard({ workspace }: WorkspaceCardProps) {
             <Button size="small" startIcon={<OpenInNew fontSize="small" />} onClick={handleOpen} color="primary">
               {strings.workspace.open}
             </Button>
+          )}
+          {sshClusterName && (
+            <>
+              <OpenInVSCodeButton workspace={workspace} clusterName={sshClusterName} size="small" />
+              <CopySshCommandIconButton workspace={workspace} clusterName={sshClusterName} />
+            </>
           )}
           {canEdit && (
             <Button size="small" startIcon={<Edit fontSize="small" />} onClick={handleEdit} color="secondary">

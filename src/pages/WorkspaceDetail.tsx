@@ -17,7 +17,7 @@ import {
   Schedule,
   Info,
 } from '@mui/icons-material';
-import { useWorkspace, useStartWorkspace, useStopWorkspace } from '../api';
+import { useWorkspace, useStartWorkspace, useStopWorkspace, useClusterAccess } from '../api';
 import { useAuth } from '../context';
 import {
   isOwner as checkIsOwner,
@@ -29,7 +29,9 @@ import {
   acceleratorLimits,
   formatCpuCores,
   formatMemoryGiB,
+  canOpenOverSsh,
 } from '../utils';
+import { OpenInVSCodeButton, CopySshCommandButton } from '../components/workspace/VSCodeAccess';
 import type { WorkspaceCondition } from '../types';
 import { strings, ACCELERATOR_LABELS } from '../constants';
 import styles from './WorkspaceDetail.module.css';
@@ -83,6 +85,10 @@ export function WorkspaceDetail() {
   const { data: workspace, isLoading, error } = useWorkspace(name ?? '');
   const startMutation = useStartWorkspace();
   const stopMutation = useStopWorkspace();
+  const sshOffered = workspace ? canOpenOverSsh(workspace, user?.k8sUser) : false;
+  // The SSH alias carries the cluster name the Kubectl Access page is configured with; the SSH buttons wait for it.
+  const { data: clusterAccess } = useClusterAccess(sshOffered);
+  const sshClusterName = sshOffered ? clusterAccess?.clusterName : undefined;
 
   if (isLoading) {
     return (
@@ -156,6 +162,12 @@ export function WorkspaceDetail() {
                 {strings.workspace.start}
               </Button>
             ))}
+          {sshClusterName && (
+            <>
+              <CopySshCommandButton workspace={workspace} clusterName={sshClusterName} variant="outlined" />
+              <OpenInVSCodeButton workspace={workspace} clusterName={sshClusterName} variant="outlined" />
+            </>
+          )}
           {canOpen && (
             <Button variant="contained" startIcon={<OpenInNew />} onClick={handleOpen}>
               {strings.workspace.openWorkspace}
