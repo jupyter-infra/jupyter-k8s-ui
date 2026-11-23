@@ -1,5 +1,5 @@
 import { describe, test, expect, mock, beforeEach } from 'bun:test';
-import { render, screen, cleanup, act } from '@testing-library/react';
+import { render, screen, cleanup, act, fireEvent } from '@testing-library/react';
 import { Routes, Route } from 'react-router-dom';
 import { TestProviders, makeWorkspace, makeQueryClient } from '../test-utils';
 import type { Workspace } from '../types';
@@ -71,6 +71,26 @@ describe('WorkspaceDetail SSH access', () => {
     expect(link.getAttribute('href')).toBe('vscode://vscode-remote/ssh-remote+test-ws.team-b.eks-demo.jk8s/home/jovyan?windowId=_blank');
     expect(screen.getByRole('button', { name: /copy ssh command/i })).toBeDefined();
     expect(screen.getByRole('button', { name: /open workspace/i })).toBeDefined();
+  });
+
+  test('Copy ssh command puts the ssh command for the alias on the clipboard', async () => {
+    await renderDetail(
+      makeWorkspace({
+        owner: 'alice',
+        metadata: { namespace: 'team-b' },
+        status: {
+          accessURL: 'https://ws.example.com',
+          conditions: [{ type: 'Available', status: 'True', reason: 'Ready', message: '' }],
+          connectionTypes: ['ssh-over-websocket'],
+        },
+      }),
+    );
+    const button = await screen.findByRole('button', { name: /copy ssh command/i });
+    await act(async () => {
+      fireEvent.click(button);
+    });
+    expect(await navigator.clipboard.readText()).toBe('ssh test-ws.team-b.eks-demo.jk8s');
+    expect(screen.getByRole('button', { name: 'Copied!' })).toBeDefined();
   });
 
   test('a status without connectionTypes keeps Open workspace only', async () => {
