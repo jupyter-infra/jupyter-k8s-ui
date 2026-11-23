@@ -2,6 +2,7 @@ import { describe, test, expect, mock, beforeEach, spyOn } from 'bun:test';
 import { render, screen, cleanup, act, fireEvent, waitFor, within } from '@testing-library/react';
 import { useLocation } from 'react-router-dom';
 import { TestProviders, makeWorkspace, makeQueryClient, makeClusterAccess } from '../../test-utils';
+import { ApiError } from '../../api/auth-interceptor';
 
 const getClusterAccess = mock(async () => makeClusterAccess());
 
@@ -253,7 +254,7 @@ describe('WorkspaceCard SSH access', () => {
   });
 
   test('without the cluster access configuration the alias cannot be built, so the SSH buttons stay hidden', async () => {
-    getClusterAccess.mockRejectedValueOnce(new Error('Cluster access configuration not available'));
+    getClusterAccess.mockRejectedValueOnce(new ApiError('Cluster access configuration not available', 404));
     await renderCard(sshWorkspace());
     await act(async () => {
       await new Promise((r) => setTimeout(r, 0));

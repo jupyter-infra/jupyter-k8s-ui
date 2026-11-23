@@ -600,7 +600,7 @@ describe('useClusterAccess', () => {
 
   test('a deployment without the configuration resolves to null once; a later observer reads the cached answer', async () => {
     mockClusterAccess.mockClear();
-    mockClusterAccess.mockRejectedValue(new ApiError('Cluster access configuration not available', 404));
+    mockClusterAccess.mockRejectedValueOnce(new ApiError('Cluster access configuration not available', 404));
     const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     const first = renderHook(() => useClusterAccess(), { wrapper: queryOnly(queryClient) });
     await waitFor(() => expect(first.result.current.isSuccess).toBe(true));
