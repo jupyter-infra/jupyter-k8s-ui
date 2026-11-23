@@ -1,5 +1,5 @@
 import type { Workspace } from '../types';
-import { getWorkspaceStatus, isOwnerOrPublic } from './workspace';
+import { getWorkspaceStatus, isOwnerOrPublic, isValidK8sName } from './workspace';
 
 // The WorkspaceConnection type the operator lists when the workspace's access strategy carries SSH over a
 // WebSocket; kubectl-workspace serves it as the OpenSSH ProxyCommand (jupyter-k8s#509).
@@ -20,6 +20,13 @@ export function canOpenOverSsh(workspace: Workspace, k8sUser: string | null | un
     isOwnerOrPublic(workspace, k8sUser) &&
     (workspace.status?.connectionTypes?.includes(SSH_CONNECTION_TYPE) ?? false)
   );
+}
+
+// Whether a cluster name can be the label of an alias: one DNS label once lowercased, the plugin's rule.
+// Beyond 63 characters the plugin refuses the name and the user installs the entry under a name of their own,
+// which the page cannot know.
+export function isAliasLabel(clusterName: string | undefined): clusterName is string {
+  return clusterName !== undefined && isValidK8sName(clusterName.toLowerCase());
 }
 
 // The alias the plugin routes, <workspace>.<namespace>.<cluster>.jk8s. The cluster label is the kubeconfig

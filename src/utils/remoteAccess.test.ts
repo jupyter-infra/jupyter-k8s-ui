@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import { makeWorkspace } from '../test-utils';
-import { canOpenOverSsh, kubectlOpenCommand, sshAlias, sshCommand, sshConfigCommand, vscodeRemoteLink } from './remoteAccess';
+import { canOpenOverSsh, isAliasLabel, kubectlOpenCommand, sshAlias, sshCommand, sshConfigCommand, vscodeRemoteLink } from './remoteAccess';
 
 const available = [{ type: 'Available', status: 'True', reason: 'Ready', message: '' }];
 const progressing = [{ type: 'Progressing', status: 'True', reason: 'PullingImage', message: '' }];
@@ -25,6 +25,17 @@ describe('canOpenOverSsh', () => {
     ['a field that lists no SSH type', makeWorkspace({ owner: 'alice', status: { accessURL: '', conditions: available, connectionTypes: ['web-ui'] } }), false],
   ])('%s -> %p', (_label, workspace, expected) => {
     expect(canOpenOverSsh(workspace, 'alice')).toBe(expected);
+  });
+});
+
+describe('isAliasLabel', () => {
+  test.each([
+    ['a configured name', 'Demo-Cluster', true],
+    ['the longest DNS label', 'c'.repeat(63), true],
+    ['one character past a DNS label', 'c'.repeat(64), false],
+    ['no cluster access configuration', undefined, false],
+  ])('%s -> %p', (_label, name, expected) => {
+    expect(isAliasLabel(name)).toBe(expected);
   });
 });
 

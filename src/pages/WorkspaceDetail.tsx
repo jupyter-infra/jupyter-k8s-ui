@@ -30,6 +30,7 @@ import {
   formatCpuCores,
   formatMemoryGiB,
   canOpenOverSsh,
+  isAliasLabel,
 } from '../utils';
 import { OpenInVSCodeButton, CopySshCommandButton } from '../components/workspace/VSCodeAccess';
 import type { WorkspaceCondition } from '../types';
@@ -88,7 +89,7 @@ export function WorkspaceDetail() {
   const sshOffered = workspace ? canOpenOverSsh(workspace, user?.k8sUser) : false;
   // The SSH alias carries the cluster name the Kubectl Access page is configured with; the SSH buttons wait for it.
   const { data: clusterAccess } = useClusterAccess(sshOffered);
-  const sshClusterName = sshOffered ? clusterAccess?.clusterName : undefined;
+  const sshClusterName = sshOffered && isAliasLabel(clusterAccess?.clusterName) ? clusterAccess.clusterName : undefined;
 
   if (isLoading) {
     return (
