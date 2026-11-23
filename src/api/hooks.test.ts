@@ -614,6 +614,29 @@ describe('useClusterAccess', () => {
     expect(mockClusterAccess).toHaveBeenCalledTimes(1);
   });
 
+  test('the unconfigured answer goes stale after a minute, a configured one not', async () => {
+    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const settle = async () => {
+      const observer = renderHook(() => useClusterAccess(), { wrapper: queryOnly(queryClient) });
+      await waitFor(() => expect(observer.result.current.isSuccess).toBe(true));
+      observer.unmount();
+    };
+    try {
+      mockClusterAccess.mockClear();
+      mockClusterAccess.mockRejectedValueOnce(new ApiError('Cluster access configuration not available', 404));
+      await settle();
+      setSystemTime(new Date(Date.now() + 61_000));
+      mockClusterAccess.mockResolvedValueOnce(makeClusterAccess());
+      await settle();
+      expect(mockClusterAccess).toHaveBeenCalledTimes(2);
+      setSystemTime(new Date(Date.now() + 61_000));
+      await settle();
+      expect(mockClusterAccess).toHaveBeenCalledTimes(2);
+    } finally {
+      setSystemTime();
+    }
+  });
+
   test('any other failure stays an error', async () => {
     mockClusterAccess.mockRejectedValueOnce(new ApiError('Invalid cluster name configuration', 500));
     const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });

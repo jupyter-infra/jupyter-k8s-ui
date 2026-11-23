@@ -56,8 +56,9 @@ export function useAccessStrategies() {
   });
 }
 
-// Resolves to null on a deployment without the cluster access configuration (the server answers 404), so the
-// answer is cached like a configured one; a query left in the error state is refetched by every new observer.
+// Resolves to null on a deployment without the cluster access configuration (the server answers 404). A query
+// left in the error state is refetched by every new observer, so the null is cached too, for a minute: a
+// deployment that gains the configuration shows it on the next page within that time.
 export function useClusterAccess(enabled = true) {
   return useQuery({
     queryKey: clusterAccessKeys.all,
@@ -69,7 +70,7 @@ export function useClusterAccess(enabled = true) {
         throw error;
       }
     },
-    staleTime: 30 * 60 * 1000,
+    staleTime: (query) => (query.state.data === null ? 60 * 1000 : 30 * 60 * 1000),
     gcTime: 60 * 60 * 1000,
     retry: false,
     enabled,
