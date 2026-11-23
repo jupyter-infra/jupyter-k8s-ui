@@ -35,9 +35,12 @@ describe('useCopyToClipboard', () => {
 
   // Over plain HTTP there is no navigator.clipboard; execCommand only works inside the click, so the fallback
   // has to run before copy() first yields.
-  test('without the clipboard API the selection fallback copies inside the click and reports copied', async () => {
+  test.each([
+    ['copies inside the click and reports copied', true, 'copied'],
+    ['reports a copy the browser refused', false, 'failed'],
+  ])('without the clipboard API the selection fallback %s', async (_label, accepted, expected) => {
     Object.defineProperty(navigator, 'clipboard', { value: undefined, configurable: true });
-    const execCommand = mock(() => true);
+    const execCommand = mock(() => accepted);
     Object.defineProperty(document, 'execCommand', { value: execCommand, configurable: true });
     try {
       const { result, unmount } = renderHook(() => useCopyToClipboard(20));
@@ -47,7 +50,7 @@ describe('useCopyToClipboard', () => {
       });
       expect(execCommand).toHaveBeenCalledWith('copy');
       await act(() => pending);
-      expect(result.current[0]).toBe('copied');
+      expect(result.current[0]).toBe(expected);
       unmount();
     } finally {
       delete (navigator as { clipboard?: unknown }).clipboard;
