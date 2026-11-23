@@ -16,7 +16,7 @@
 
 .code {
   flex: 1;
-  font-family: 'Source Code Pro', 'SF Mono', Menlo, Consolas, monospace;
+  font-family: var(--font-mono);
   font-size: 12.5px;
   line-height: 1.6;
   word-break: break-all;

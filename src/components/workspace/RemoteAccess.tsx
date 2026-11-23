@@ -1,19 +1,17 @@
 import { useState } from 'react';
-import { Button, Dialog, DialogActions, DialogContent, DialogTitle, IconButton, Link, Stack, Tooltip, Typography } from '@mui/material';
+import { Button, Dialog, DialogActions, DialogContent, DialogTitle, Link, Stack, Typography } from '@mui/material';
 import type { ButtonProps } from '@mui/material';
-import { ContentCopy, Terminal } from '@mui/icons-material';
 import type { Workspace } from '../../types';
 import { strings } from '../../constants';
-import { useCopyToClipboard } from '../../hooks';
 import { kubectlOpenCommand, sshAlias, sshCommand, sshConfigCommand, vscodeRemoteLink } from '../../utils';
 import { NamespacedLink } from '../ui/NamespacedLink';
-import { copyOutcome } from '../ui/copyOutcome';
+import { CopyButton, CopyIconButton } from '../ui/CopyButton';
 import VSCodeLogo from '../../assets/logos/vscode.svg?react';
-import styles from './VSCodeAccess.module.css';
+import styles from './RemoteAccess.module.css';
 
 interface RemoteAccessProps {
   workspace: Workspace;
-  // The cluster name the Kubectl Access page is configured with, the label of the user's SSH entry.
+  // The label of the user's SSH entry, the cluster name the Kubectl Access page is configured with.
   clusterName: string;
 }
 
@@ -23,13 +21,11 @@ type ButtonStyle = Pick<ButtonProps, 'size' | 'variant'>;
 // copied. The dialog opens alongside, because a page cannot tell whether the setup it describes is done.
 export function OpenInVSCodeButton({ workspace, clusterName, size, variant }: RemoteAccessProps & ButtonStyle) {
   const [dialogOpen, setDialogOpen] = useState(false);
-  const alias = sshAlias(workspace, clusterName);
-  const link = vscodeRemoteLink(alias);
   return (
     <>
       <Button
         component="a"
-        href={link}
+        href={vscodeRemoteLink(sshAlias(workspace, clusterName))}
         onClick={() => setDialogOpen(true)}
         size={size}
         variant={variant}
@@ -38,75 +34,34 @@ export function OpenInVSCodeButton({ workspace, clusterName, size, variant }: Re
       >
         {strings.vscode.open}
       </Button>
-      <VSCodeSetupDialog open={dialogOpen} onClose={() => setDialogOpen(false)} workspace={workspace} clusterName={clusterName} alias={alias} link={link} />
+      <SetupDialog open={dialogOpen} onClose={() => setDialogOpen(false)} workspace={workspace} clusterName={clusterName} />
     </>
   );
 }
 
-export function CopySshCommandIconButton({ workspace, clusterName }: RemoteAccessProps) {
-  const [copyState, copy] = useCopyToClipboard();
-  const outcome = copyOutcome(copyState);
-  return (
-    <Tooltip title={outcome?.label ?? strings.vscode.copySsh}>
-      <IconButton
-        size="small"
-        onClick={() => copy(sshCommand(sshAlias(workspace, clusterName)))}
-        aria-label={outcome?.label ?? strings.vscode.copySsh}
-        color={outcome?.color ?? 'default'}
-      >
-        {outcome?.icon ?? <Terminal fontSize="small" />}
-      </IconButton>
-    </Tooltip>
-  );
-}
-
-export function CopySshCommandButton({ workspace, clusterName, size, variant }: RemoteAccessProps & ButtonStyle) {
-  const [copyState, copy] = useCopyToClipboard();
-  const outcome = copyOutcome(copyState);
-  return (
-    <Button
-      size={size}
-      variant={variant}
-      color={outcome?.color ?? 'primary'}
-      startIcon={outcome?.icon ?? <Terminal fontSize="small" />}
-      onClick={() => copy(sshCommand(sshAlias(workspace, clusterName)))}
-    >
-      {outcome?.label ?? strings.vscode.copySsh}
-    </Button>
+export function CopySshCommandButton({ workspace, clusterName, iconOnly = false, size, variant }: RemoteAccessProps & ButtonStyle & { iconOnly?: boolean }) {
+  const text = sshCommand(sshAlias(workspace, clusterName));
+  return iconOnly ? (
+    <CopyIconButton text={text} label={strings.vscode.copySsh} />
+  ) : (
+    <CopyButton text={text} label={strings.vscode.copySsh} size={size} variant={variant} />
   );
 }
 
 function CommandBlock({ command }: { command: string }) {
-  const [copyState, copy] = useCopyToClipboard();
-  const outcome = copyOutcome(copyState);
   return (
     <Stack direction="row" alignItems="center" gap={1} className={styles.command}>
       <code className={styles.code}>{command}</code>
-      <Tooltip title={outcome?.label ?? strings.common.copy}>
-        <IconButton
-          size="small"
-          onClick={() => copy(command)}
-          aria-label={outcome?.label ?? strings.vscode.copyCommand(command)}
-          color={outcome?.color ?? 'default'}
-        >
-          {outcome?.icon ?? <ContentCopy fontSize="small" />}
-        </IconButton>
-      </Tooltip>
+      <CopyIconButton text={command} label={strings.common.copyCommand(command)} />
     </Stack>
   );
 }
 
-interface VSCodeSetupDialogProps extends RemoteAccessProps {
-  open: boolean;
-  onClose: () => void;
-  alias: string;
-  link: string;
-}
-
-function VSCodeSetupDialog({ open, onClose, workspace, clusterName, alias, link }: VSCodeSetupDialogProps) {
+function SetupDialog({ open, onClose, workspace, clusterName }: RemoteAccessProps & { open: boolean; onClose: () => void }) {
+  const alias = sshAlias(workspace, clusterName);
   return (
-    <Dialog open={open} onClose={onClose} maxWidth="sm" fullWidth aria-labelledby="vscode-dialog-title">
-      <DialogTitle id="vscode-dialog-title">{strings.vscode.dialogTitle}</DialogTitle>
+    <Dialog open={open} onClose={onClose} maxWidth="sm" fullWidth>
+      <DialogTitle>{strings.vscode.open}</DialogTitle>
       <DialogContent>
         <Typography variant="body2" sx={{ mb: 2 }}>
           {strings.vscode.dialogIntro}
@@ -157,15 +112,15 @@ function VSCodeSetupDialog({ open, onClose, workspace, clusterName, alias, link 
           </li>
         </ol>
         <Typography variant="caption" color="text.secondary" component="p" sx={{ mt: 2 }}>
-          {strings.vscode.aliasNote(clusterName.toLowerCase())}
+          {strings.vscode.aliasNote(clusterName)}
         </Typography>
       </DialogContent>
       <DialogActions sx={{ px: 3, pb: 2 }}>
         <Button onClick={onClose} variant="outlined">
           {strings.common.close}
         </Button>
-        <Button component="a" href={link} variant="contained">
-          {strings.vscode.openAgain}
+        <Button component="a" href={vscodeRemoteLink(alias)} variant="contained">
+          {strings.vscode.open}
         </Button>
       </DialogActions>
     </Dialog>

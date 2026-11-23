@@ -13,13 +13,23 @@ mock.module('../api/client', () => ({
     stopWorkspace: mock(async () => ({})),
     getClusterAccess: mock(async () => makeClusterAccess()),
   },
-  ApiError: class ApiError extends Error {},
 }));
 
 const { WorkspaceDetail } = await import('./WorkspaceDetail');
 const { AuthProvider, authKeys } = await import('../context/AuthContext');
 
 const alice = { displayUser: 'alice-raw-claim', k8sUser: 'alice' };
+
+const sshWorkspace = () =>
+  makeWorkspace({
+    owner: 'alice',
+    metadata: { namespace: 'team-b' },
+    status: {
+      accessURL: 'https://ws.example.com',
+      conditions: [{ type: 'Available', status: 'True', reason: 'Ready', message: '' }],
+      connectionTypes: ['web-ui', 'ssh-over-websocket'],
+    },
+  });
 
 async function renderDetail(ws: Workspace) {
   workspace = ws;
@@ -47,36 +57,17 @@ beforeEach(() => {
 });
 
 describe('WorkspaceDetail SSH access', () => {
-  test('a Running workspace listing ssh-over-websocket gets Open in VS Code, Copy ssh command and Open workspace', async () => {
-    await renderDetail(
-      makeWorkspace({
-        owner: 'alice',
-        metadata: { namespace: 'team-b' },
-        status: {
-          accessURL: 'https://ws.example.com',
-          conditions: [{ type: 'Available', status: 'True', reason: 'Ready', message: '' }],
-          connectionTypes: ['web-ui', 'ssh-over-websocket'],
-        },
-      }),
-    );
+  test('a Running workspace listing ssh-over-websocket gets Open in VS Code, Copy SSH command and Open workspace', async () => {
+    await renderDetail(sshWorkspace());
     const link = await screen.findByRole('link', { name: /open in vs code/i });
     expect(link.getAttribute('href')).toBe('vscode://vscode-remote/ssh-remote+test-ws.team-b.eks-demo.jk8s/home/jovyan?windowId=_blank');
     expect(screen.getByRole('button', { name: /copy ssh command/i })).toBeDefined();
     expect(screen.getByRole('button', { name: /open workspace/i })).toBeDefined();
   });
 
-  test('Copy ssh command puts the ssh command for the alias on the clipboard', async () => {
-    await renderDetail(
-      makeWorkspace({
-        owner: 'alice',
-        metadata: { namespace: 'team-b' },
-        status: {
-          accessURL: 'https://ws.example.com',
-          conditions: [{ type: 'Available', status: 'True', reason: 'Ready', message: '' }],
-          connectionTypes: ['ssh-over-websocket'],
-        },
-      }),
-    );
+  test('Copy SSH command puts the ssh command for the alias on the clipboard', async () => {
+    await navigator.clipboard.writeText('');
+    await renderDetail(sshWorkspace());
     const button = await screen.findByRole('button', { name: /copy ssh command/i });
     await act(async () => {
       fireEvent.click(button);

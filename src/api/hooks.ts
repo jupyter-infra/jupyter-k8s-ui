@@ -1,7 +1,7 @@
 import { useQuery, useInfiniteQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { apiClient } from './client';
 import type { CreateWorkspaceRequest, UpdateWorkspaceRequest, Workspace, AdvancedWorkspacePayload, ClusterAccessInfo } from '../types';
-import { findTrueCondition, getWorkspaceStatus, isOwnerOrPublic } from '../utils';
+import { canOpenOverSsh, findTrueCondition, getWorkspaceStatus, isAliasLabel, isOwnerOrPublic } from '../utils';
 import { ApiError, isAuthError } from './auth-interceptor';
 import { useNamespace, namespaceKeys } from '../context/NamespaceContext';
 import { useAuth } from '../context/AuthContext';
@@ -74,6 +74,16 @@ export function useClusterAccess(enabled = true) {
     retry: false,
     enabled,
   });
+}
+
+// The cluster name the SSH controls need once the viewer may reach the workspace over SSH; undefined hides
+// them. The alias carries the name the Kubectl Access page is configured with, requested only when needed,
+// and a name the plugin would refuse as an alias label hides the controls too.
+export function useSshClusterName(workspace: Workspace | undefined): string | undefined {
+  const { user } = useAuth();
+  const offered = workspace !== undefined && canOpenOverSsh(workspace, user?.k8sUser);
+  const { data } = useClusterAccess(offered);
+  return offered && isAliasLabel(data?.clusterName) ? data.clusterName : undefined;
 }
 
 // poll: false reads the list once for a page that shows no status, such as the create form.

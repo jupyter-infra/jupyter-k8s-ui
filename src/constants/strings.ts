@@ -17,6 +17,7 @@ export const strings = {
     copy: 'Copy',
     copied: 'Copied!',
     copyFailed: 'Copy failed',
+    copyCommand: (command: string) => `Copy ${command}`,
     private: 'Private',
     public: 'Public',
     cores: 'cores',
@@ -244,12 +245,9 @@ export const strings = {
   // component from the fragments around the link text.
   vscode: {
     open: 'Open in VS Code',
-    openAgain: 'Open VS Code',
-    copySsh: 'Copy ssh command',
-    copyCommand: (command: string) => `Copy ${command}`,
-    dialogTitle: 'Open in VS Code',
+    copySsh: 'Copy SSH command',
     dialogIntro:
-      'VS Code opens this workspace over SSH through the kubectl-workspace plugin. If VS Code did not open, set up this machine once, then click the button again.',
+      'VS Code opens this workspace over SSH through the kubectl-workspace plugin. If VS Code did not open, set up this machine once, then use Open in VS Code below.',
     stepEditorBefore: 'Install',
     stepEditorLink: 'VS Code',
     stepEditorMid: 'and its',
@@ -260,8 +258,8 @@ export const strings = {
     stepPluginLink: 'releases page',
     stepPluginAfter: ': unpack the archive for your system and put the kubectl-workspace binary on your PATH.',
     stepSshConfig: 'Once per cluster, install the SSH configuration entry:',
-    stepConnect: 'Then open the workspace with the button, or from a terminal:',
-    stepOpenCommand: 'The plugin can also launch the editor, under any cluster name your SSH entry uses. Add --editor cursor to open Cursor instead:',
+    stepConnect: 'Then open the workspace with Open in VS Code, or from a terminal:',
+    stepOpenCommand: 'The plugin can also launch the editor. Add --editor cursor to open Cursor instead:',
     aliasNote: (cluster: string) =>
       `The alias uses the cluster name "${cluster}", which the plugin derives from the kubectl context the Kubectl Access page sets up. An entry installed with --cluster-name needs that name instead.`,
     vscodeUrl: 'https://code.visualstudio.com/',

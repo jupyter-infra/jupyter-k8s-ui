@@ -2,7 +2,6 @@ import { describe, test, expect, mock, beforeEach, spyOn } from 'bun:test';
 import { render, screen, cleanup, act, fireEvent, waitFor, within } from '@testing-library/react';
 import { useLocation } from 'react-router-dom';
 import { TestProviders, makeWorkspace, makeQueryClient, makeClusterAccess } from '../../test-utils';
-import { ApiError } from '../../api/auth-interceptor';
 
 const getClusterAccess = mock(async () => makeClusterAccess());
 
@@ -18,7 +17,6 @@ mock.module('../../api/client', () => ({
     deleteWorkspace: mock(async () => ({})),
     getClusterAccess,
   },
-  ApiError: class ApiError extends Error {},
 }));
 
 const { WorkspaceCard } = await import('./WorkspaceCard');
@@ -238,7 +236,7 @@ describe('WorkspaceCard SSH access', () => {
       ...overrides,
     });
 
-  test('a Running workspace listing ssh-over-websocket gets the VS Code link to its alias and the ssh copy button', async () => {
+  test('a Running workspace listing ssh-over-websocket gets the VS Code link to its alias and the SSH copy button', async () => {
     await renderCard(sshWorkspace());
     const link = await screen.findByRole('link', { name: /open in vs code/i });
     expect(link.getAttribute('href')).toBe('vscode://vscode-remote/ssh-remote+test-ws.default.eks-demo.jk8s/home/jovyan?windowId=_blank');
@@ -246,54 +244,40 @@ describe('WorkspaceCard SSH access', () => {
     expect(screen.getByRole('button', { name: /^open$/i })).toBeDefined();
   });
 
-  test('a status without connectionTypes keeps the browser Open button only', async () => {
+  test('a status without connectionTypes keeps the browser Open button only and asks nothing of the server', async () => {
+    getClusterAccess.mockClear();
     await renderCard(makeWorkspace({ owner: 'alice' }));
     expect(screen.getByRole('button', { name: /^open$/i })).toBeDefined();
     expect(screen.queryByRole('link', { name: /open in vs code/i })).toBeNull();
     expect(screen.queryByRole('button', { name: /copy ssh command/i })).toBeNull();
+    expect(getClusterAccess).not.toHaveBeenCalled();
   });
 
-  test('without the cluster access configuration the alias cannot be built, so the SSH buttons stay hidden', async () => {
-    getClusterAccess.mockRejectedValueOnce(new ApiError('Cluster access configuration not available', 404));
-    await renderCard(sshWorkspace());
-    await act(async () => {
-      await new Promise((r) => setTimeout(r, 0));
-    });
-    expect(screen.queryByRole('link', { name: /open in vs code/i })).toBeNull();
-    expect(screen.queryByRole('button', { name: /copy ssh command/i })).toBeNull();
-  });
-
-  test('a cluster name longer than a DNS label cannot be the alias label, so the SSH buttons stay hidden', async () => {
-    getClusterAccess.mockResolvedValueOnce(makeClusterAccess({ clusterName: 'c'.repeat(64) }));
-    await renderCard(sshWorkspace());
-    await act(async () => {
-      await new Promise((r) => setTimeout(r, 0));
-    });
-    expect(screen.queryByRole('link', { name: /open in vs code/i })).toBeNull();
-    expect(screen.queryByRole('button', { name: /copy ssh command/i })).toBeNull();
-  });
-
-  test('a copy the clipboard refuses is reported on the button', async () => {
-    const writeText = spyOn(navigator.clipboard, 'writeText').mockRejectedValueOnce(new DOMException('denied', 'NotAllowedError'));
-    await renderCard(sshWorkspace());
-    const button = await screen.findByRole('button', { name: /copy ssh command/i });
-    await act(async () => {
-      fireEvent.click(button);
-    });
-    expect(screen.getByLabelText('Copy failed')).toBeDefined();
-    writeText.mockRestore();
-  });
-
-  test('the ssh copy button puts the ssh command for the alias on the clipboard', async () => {
+  test('the SSH copy button puts the ssh command for the alias on the clipboard and announces it', async () => {
+    await navigator.clipboard.writeText('');
     await renderCard(sshWorkspace({ metadata: { namespace: 'team-b' } }));
     const button = await screen.findByRole('button', { name: /copy ssh command/i });
     await act(async () => {
       fireEvent.click(button);
     });
     expect(await navigator.clipboard.readText()).toBe('ssh test-ws.team-b.eks-demo.jk8s');
+    expect(screen.getByRole('status').textContent).toBe('Copied!');
+    expect(screen.getByRole('button', { name: /copy ssh command/i })).toBeDefined();
+  });
+
+  test('a copy the clipboard refuses is announced as failed', async () => {
+    const writeText = spyOn(navigator.clipboard, 'writeText').mockRejectedValueOnce(new DOMException('denied', 'NotAllowedError'));
+    await renderCard(sshWorkspace());
+    const button = await screen.findByRole('button', { name: /copy ssh command/i });
+    await act(async () => {
+      fireEvent.click(button);
+    });
+    expect(screen.getByRole('status').textContent).toBe('Copy failed');
+    writeText.mockRestore();
   });
 
   test('clicking Open in VS Code opens the setup dialog whose commands carry the context, the alias and the workspace', async () => {
+    await navigator.clipboard.writeText('');
     await renderCard(sshWorkspace({ metadata: { namespace: 'team-b' } }));
     const link = await screen.findByRole('link', { name: /open in vs code/i });
     await act(async () => {
@@ -303,10 +287,11 @@ describe('WorkspaceCard SSH access', () => {
     expect(within(dialog).getByText('kubectl workspace ssh-config --write --context eks-demo')).toBeDefined();
     expect(within(dialog).getByText('ssh test-ws.team-b.eks-demo.jk8s')).toBeDefined();
     expect(within(dialog).getByText('kubectl workspace open test-ws -n team-b')).toBeDefined();
-    expect(
-      within(dialog)
-        .getByRole('link', { name: /^open vs code$/i })
-        .getAttribute('href'),
-    ).toBe(link.getAttribute('href'));
+    expect(within(dialog).getByRole('link', { name: 'Open in VS Code' }).getAttribute('href')).toBe(link.getAttribute('href'));
+
+    await act(async () => {
+      fireEvent.click(within(dialog).getByRole('button', { name: 'Copy kubectl workspace open test-ws -n team-b' }));
+    });
+    expect(await navigator.clipboard.readText()).toBe('kubectl workspace open test-ws -n team-b');
   });
 });
