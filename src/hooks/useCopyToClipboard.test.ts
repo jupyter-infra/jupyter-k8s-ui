@@ -1,14 +1,14 @@
-import { describe, test, expect, mock, spyOn, afterEach } from 'bun:test';
+import { describe, test, expect, mock, jest, afterEach } from 'bun:test';
 import { renderHook, act } from '@testing-library/react';
 import { useCopyToClipboard } from './useCopyToClipboard';
 
 afterEach(() => {
-  mock.restore();
+  jest.useRealTimers();
 });
 
 describe('useCopyToClipboard', () => {
   test('a copy puts the text on the clipboard, reports copied, and returns to idle after resetMs', async () => {
-    const { result } = renderHook(() => useCopyToClipboard(20));
+    const { result, unmount } = renderHook(() => useCopyToClipboard(20));
     expect(result.current[0]).toBe('idle');
 
     await act(() => result.current[1]('ssh ws.ns.cluster.jk8s'));
@@ -17,18 +17,30 @@ describe('useCopyToClipboard', () => {
 
     await act(() => new Promise((r) => setTimeout(r, 40)));
     expect(result.current[0]).toBe('idle');
+    unmount();
   });
 
-  // Over plain HTTP there is no navigator.clipboard, so the access throws before any await; execCommand only
-  // works inside the click, so the fallback has to run before copy() first yields.
+  test('a second copy inside resetMs keeps the outcome for a full resetMs after it', async () => {
+    jest.useFakeTimers();
+    const { result, unmount } = renderHook(() => useCopyToClipboard());
+    await act(() => result.current[1]('first'));
+    act(() => jest.advanceTimersByTime(1500));
+    await act(() => result.current[1]('second'));
+    act(() => jest.advanceTimersByTime(1000));
+    expect(result.current[0]).toBe('copied');
+    act(() => jest.advanceTimersByTime(1000));
+    expect(result.current[0]).toBe('idle');
+    unmount();
+  });
+
+  // Over plain HTTP there is no navigator.clipboard; execCommand only works inside the click, so the fallback
+  // has to run before copy() first yields.
   test('without the clipboard API the selection fallback copies inside the click and reports copied', async () => {
-    spyOn(navigator.clipboard, 'writeText').mockImplementationOnce(() => {
-      throw new TypeError("Cannot read properties of undefined (reading 'writeText')");
-    });
+    Object.defineProperty(navigator, 'clipboard', { value: undefined, configurable: true });
     const execCommand = mock(() => true);
     Object.defineProperty(document, 'execCommand', { value: execCommand, configurable: true });
     try {
-      const { result } = renderHook(() => useCopyToClipboard());
+      const { result, unmount } = renderHook(() => useCopyToClipboard(20));
       let pending!: Promise<void>;
       act(() => {
         pending = result.current[1]('ssh ws.ns.cluster.jk8s');
@@ -36,7 +48,9 @@ describe('useCopyToClipboard', () => {
       expect(execCommand).toHaveBeenCalledWith('copy');
       await act(() => pending);
       expect(result.current[0]).toBe('copied');
+      unmount();
     } finally {
+      delete (navigator as { clipboard?: unknown }).clipboard;
       delete (document as { execCommand?: unknown }).execCommand;
     }
   });

@@ -6,20 +6,10 @@ export type CopyState = 'idle' | 'copied' | 'failed';
 export function useCopyToClipboard(resetMs = 2000): [state: CopyState, copy: (text: string) => Promise<void>] {
   const [state, setState] = useState<CopyState>('idle');
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
-  const mounted = useRef(false);
-  useEffect(() => {
-    mounted.current = true;
-    return () => {
-      mounted.current = false;
-      clearTimeout(timer.current);
-    };
-  }, []);
+  useEffect(() => () => clearTimeout(timer.current), []);
   const copy = useCallback(
     async (text: string) => {
-      const written = await writeClipboard(text);
-      // The component may have unmounted during the write; a timer armed now would outlive the cleanup above.
-      if (!mounted.current) return;
-      setState(written ? 'copied' : 'failed');
+      setState((await writeClipboard(text)) ? 'copied' : 'failed');
       clearTimeout(timer.current);
       timer.current = setTimeout(() => setState('idle'), resetMs);
     },
@@ -28,38 +18,40 @@ export function useCopyToClipboard(resetMs = 2000): [state: CopyState, copy: (te
   return [state, copy];
 }
 
-// The clipboard API exists only in secure contexts (HTTPS or localhost); over plain HTTP the access throws
-// synchronously, still inside the click, where execCommand can copy a selection. A write the API refuses is
-// reported as failed.
+// The clipboard API exists only in secure contexts (HTTPS or localhost); over plain HTTP the text is copied
+// from a selection, which only works inside the click. A write the API refuses is reported as failed.
 async function writeClipboard(text: string): Promise<boolean> {
-  let pending: Promise<void>;
+  if (!navigator.clipboard) return copyThroughSelection(text);
   try {
-    pending = navigator.clipboard.writeText(text);
-  } catch {
-    return copyThroughSelection(text);
-  }
-  try {
-    await pending;
+    await navigator.clipboard.writeText(text);
     return true;
   } catch {
     return false;
   }
 }
 
+// The text is selected in a node that takes no focus, so a dialog's focus trap leaves it alone and the clicked
+// button keeps focus; the user's own selection is put back afterwards.
 function copyThroughSelection(text: string): boolean {
-  if (typeof document.execCommand !== 'function') return false;
-  const textarea = document.createElement('textarea');
-  textarea.value = text;
-  textarea.setAttribute('readonly', '');
-  textarea.style.position = 'fixed';
-  textarea.style.opacity = '0';
-  document.body.appendChild(textarea);
-  textarea.select();
+  const selection = document.getSelection();
+  if (!selection) return false;
+  const previous = Array.from({ length: selection.rangeCount }, (_, i) => selection.getRangeAt(i));
+  const node = document.createElement('pre');
+  node.textContent = text;
+  node.style.position = 'fixed';
+  node.style.opacity = '0';
+  document.body.appendChild(node);
+  const range = document.createRange();
+  range.selectNodeContents(node);
+  selection.removeAllRanges();
+  selection.addRange(range);
   try {
     return document.execCommand('copy');
   } catch {
     return false;
   } finally {
-    textarea.remove();
+    node.remove();
+    selection.removeAllRanges();
+    for (const r of previous) selection.addRange(r);
   }
 }
