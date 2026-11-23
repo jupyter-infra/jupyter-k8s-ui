@@ -261,7 +261,7 @@ export const strings = {
     stepPluginAfter: ': unpack the archive for your system and put the kubectl-workspace binary on your PATH.',
     stepSshConfig: 'Once per cluster, install the SSH configuration entry:',
     stepConnect: 'Then open the workspace with the button, or from a terminal:',
-    stepOpenCommand: 'The plugin can also launch the editor, whichever cluster name your SSH entry uses; --editor cursor opens Cursor instead:',
+    stepOpenCommand: 'The plugin can also launch the editor, under any cluster name your SSH entry uses. Add --editor cursor to open Cursor instead:',
     aliasNote: (cluster: string) =>
       `The alias uses the cluster name "${cluster}", which the plugin derives from the kubectl context the Kubectl Access page sets up. An entry installed with --cluster-name needs that name instead.`,
     vscodeUrl: 'https://code.visualstudio.com/',
