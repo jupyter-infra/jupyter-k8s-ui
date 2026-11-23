@@ -11,6 +11,7 @@ import {
   useStopWorkspace,
   useWorkspace,
   useWorkspaces,
+  useClusterAccess,
   isWorkspaceSettled,
   isWorkspaceTransitioning,
   markWorkspaceRequested,
@@ -19,7 +20,7 @@ import {
   FAST_POLL_INTERVAL_MS,
   FAST_POLL_MAX_AGE_MS,
 } from './hooks';
-import { AuthError } from './auth-interceptor';
+import { ApiError, AuthError } from './auth-interceptor';
 import { makeWorkspace as baseWorkspace } from '../test-utils';
 import { NamespaceProvider, namespaceKeys } from '../context/NamespaceContext';
 import { AuthProvider, authKeys } from '../context/AuthContext';
@@ -32,12 +33,14 @@ const mockDelete = mock(async (): Promise<void> => undefined);
 const mockStart = mock(async (): Promise<Workspace> => ({}) as Workspace);
 const mockList = mock(async (): Promise<Workspace[]> => []);
 const mockGet = mock(async (): Promise<Workspace> => ({}) as Workspace);
+const mockClusterAccess = mock(async () => ({}));
 
 mock.module('./client', () => ({
   apiClient: {
     deleteWorkspace: mockDelete,
     listWorkspaces: mockList,
     getWorkspace: mockGet,
+    getClusterAccess: mockClusterAccess,
     startWorkspace: mockStart,
     // stopWorkspace follows the same optimistic-update code path as startWorkspace
     stopWorkspace: mockStart,
@@ -587,5 +590,34 @@ describe('forgetAnsweredRequests', () => {
     forgetAnsweredRequests([], now);
     // read as of a second after the request, when the entry would still count had it survived
     expect(isWorkspaceTransitioning(stillStopped('ack-old'), requested + 1_000)).toBe(false);
+  });
+});
+
+describe('useClusterAccess', () => {
+  const queryOnly = (queryClient: QueryClient) => {
+    return ({ children }: { children: React.ReactNode }) => React.createElement(QueryClientProvider, { client: queryClient }, children);
+  };
+
+  test('a deployment without the configuration resolves to null once; a later observer reads the cached answer', async () => {
+    mockClusterAccess.mockClear();
+    mockClusterAccess.mockRejectedValue(new ApiError('Cluster access configuration not available', 404));
+    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const first = renderHook(() => useClusterAccess(), { wrapper: queryOnly(queryClient) });
+    await waitFor(() => expect(first.result.current.isSuccess).toBe(true));
+    expect(first.result.current.data).toBeNull();
+    first.unmount();
+
+    const second = renderHook(() => useClusterAccess(), { wrapper: queryOnly(queryClient) });
+    await waitFor(() => expect(second.result.current.isSuccess).toBe(true));
+    expect(second.result.current.data).toBeNull();
+    expect(mockClusterAccess).toHaveBeenCalledTimes(1);
+  });
+
+  test('any other failure stays an error', async () => {
+    mockClusterAccess.mockRejectedValueOnce(new ApiError('Invalid cluster name configuration', 500));
+    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const { result } = renderHook(() => useClusterAccess(), { wrapper: queryOnly(queryClient) });
+    await waitFor(() => expect(result.current.isError).toBe(true));
+    expect(result.current.data).toBeUndefined();
   });
 });

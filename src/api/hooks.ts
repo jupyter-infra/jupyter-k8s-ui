@@ -1,8 +1,8 @@
 import { useQuery, useInfiniteQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { apiClient } from './client';
-import type { CreateWorkspaceRequest, UpdateWorkspaceRequest, Workspace, AdvancedWorkspacePayload } from '../types';
+import type { CreateWorkspaceRequest, UpdateWorkspaceRequest, Workspace, AdvancedWorkspacePayload, ClusterAccessInfo } from '../types';
 import { findTrueCondition, getWorkspaceStatus, isOwnerOrPublic } from '../utils';
-import { isAuthError } from './auth-interceptor';
+import { ApiError, isAuthError } from './auth-interceptor';
 import { useNamespace, namespaceKeys } from '../context/NamespaceContext';
 import { useAuth } from '../context/AuthContext';
 
@@ -56,10 +56,19 @@ export function useAccessStrategies() {
   });
 }
 
+// Resolves to null on a deployment without the cluster access configuration (the server answers 404), so the
+// answer is cached like a configured one; a query left in the error state is refetched by every new observer.
 export function useClusterAccess(enabled = true) {
   return useQuery({
     queryKey: clusterAccessKeys.all,
-    queryFn: () => apiClient.getClusterAccess(),
+    queryFn: async (): Promise<ClusterAccessInfo | null> => {
+      try {
+        return await apiClient.getClusterAccess();
+      } catch (error) {
+        if (error instanceof ApiError && error.status === 404) return null;
+        throw error;
+      }
+    },
     staleTime: 30 * 60 * 1000,
     gcTime: 60 * 60 * 1000,
     retry: false,
