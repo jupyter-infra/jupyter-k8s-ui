@@ -90,7 +90,12 @@ function CommandBlock({ command }: { command: string }) {
     <Stack direction="row" alignItems="center" gap={1} className={styles.command}>
       <code className={styles.code}>{command}</code>
       <Tooltip title={outcome?.label ?? strings.common.copy}>
-        <IconButton size="small" onClick={() => copy(command)} aria-label={strings.vscode.copyCommand(command)} color={outcome?.color ?? 'default'}>
+        <IconButton
+          size="small"
+          onClick={() => copy(command)}
+          aria-label={outcome?.label ?? strings.vscode.copyCommand(command)}
+          color={outcome?.color ?? 'default'}
+        >
           {outcome?.icon ?? <ContentCopy fontSize="small" />}
         </IconButton>
       </Tooltip>

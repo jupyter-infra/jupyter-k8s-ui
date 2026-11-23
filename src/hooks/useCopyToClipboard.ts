@@ -6,10 +6,20 @@ export type CopyState = 'idle' | 'copied' | 'failed';
 export function useCopyToClipboard(resetMs = 2000): [state: CopyState, copy: (text: string) => Promise<void>] {
   const [state, setState] = useState<CopyState>('idle');
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
-  useEffect(() => () => clearTimeout(timer.current), []);
+  const mounted = useRef(false);
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+      clearTimeout(timer.current);
+    };
+  }, []);
   const copy = useCallback(
     async (text: string) => {
-      setState((await writeClipboard(text)) ? 'copied' : 'failed');
+      const written = await writeClipboard(text);
+      // The component may have unmounted during the write; a timer armed now would outlive the cleanup above.
+      if (!mounted.current) return;
+      setState(written ? 'copied' : 'failed');
       clearTimeout(timer.current);
       timer.current = setTimeout(() => setState('idle'), resetMs);
     },
