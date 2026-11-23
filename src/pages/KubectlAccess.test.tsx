@@ -37,7 +37,7 @@ describe('KubectlAccess', () => {
     const script = await navigator.clipboard.readText();
     expect(script.startsWith("bash << 'KUBECONFIG_SETUP'")).toBe(true);
     expect(script).toContain('kubectl config set-context eks-demo --cluster=eks-demo --user=eks-demo-oidc');
-    expect(screen.getByRole('button', { name: 'Copied!' })).toBeDefined();
+    expect(screen.getByRole('status').textContent).toBe('Copied!');
   });
 
   test('a deployment without the configuration shows the notice and no script', async () => {

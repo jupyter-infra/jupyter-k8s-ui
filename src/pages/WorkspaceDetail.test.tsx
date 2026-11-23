@@ -73,7 +73,8 @@ describe('WorkspaceDetail SSH access', () => {
       fireEvent.click(button);
     });
     expect(await navigator.clipboard.readText()).toBe('ssh test-ws.team-b.eks-demo.jk8s');
-    expect(screen.getByRole('button', { name: 'Copied!' })).toBeDefined();
+    expect(screen.getByRole('status').textContent).toBe('Copied!');
+    expect(screen.getByRole('button', { name: /copy ssh command/i })).toBeDefined();
   });
 
   test('a status without connectionTypes keeps Open workspace only', async () => {
