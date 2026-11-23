@@ -1,12 +1,13 @@
 import { useState } from 'react';
 import { Button, Dialog, DialogActions, DialogContent, DialogTitle, IconButton, Link, Stack, Tooltip, Typography } from '@mui/material';
 import type { ButtonProps } from '@mui/material';
-import { Check, ContentCopy, ErrorOutline, Terminal } from '@mui/icons-material';
+import { ContentCopy, Terminal } from '@mui/icons-material';
 import type { Workspace } from '../../types';
 import { strings } from '../../constants';
-import { useCopyToClipboard, type CopyState } from '../../hooks';
+import { useCopyToClipboard } from '../../hooks';
 import { kubectlOpenCommand, sshAlias, sshCommand, sshConfigCommand, vscodeRemoteLink } from '../../utils';
 import { NamespacedLink } from '../ui/NamespacedLink';
+import { copyOutcome } from '../ui/copyOutcome';
 import VSCodeLogo from '../../assets/logos/vscode.svg?react';
 import styles from './VSCodeAccess.module.css';
 
@@ -41,14 +42,6 @@ export function OpenInVSCodeButton({ workspace, clusterName, size, variant }: Re
     </>
   );
 }
-
-// The outcome of the last copy, shown in place of a button's idle label and icon.
-const copyOutcome = (state: CopyState) =>
-  state === 'copied'
-    ? { label: strings.common.copied, icon: <Check fontSize="small" />, color: 'success' as const }
-    : state === 'failed'
-      ? { label: strings.common.copyFailed, icon: <ErrorOutline fontSize="small" />, color: 'error' as const }
-      : undefined;
 
 export function CopySshCommandIconButton({ workspace, clusterName }: RemoteAccessProps) {
   const [copyState, copy] = useCopyToClipboard();

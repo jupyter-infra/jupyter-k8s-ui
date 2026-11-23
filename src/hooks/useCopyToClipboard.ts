@@ -28,8 +28,9 @@ export function useCopyToClipboard(resetMs = 2000): [state: CopyState, copy: (te
   return [state, copy];
 }
 
-// The asynchronous clipboard API exists only in secure contexts (HTTPS or localhost) and may refuse the write;
-// the selection fallback covers a page served over plain HTTP.
+// The clipboard API exists only in secure contexts (HTTPS or localhost): over plain HTTP the access throws before
+// any await and the selection fallback still runs inside the click. A write the browser refuses is reported as
+// failed, since execCommand needs the click that has passed by then.
 async function writeClipboard(text: string): Promise<boolean> {
   try {
     await navigator.clipboard.writeText(text);
