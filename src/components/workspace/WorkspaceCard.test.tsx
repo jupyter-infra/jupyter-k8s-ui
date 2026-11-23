@@ -3,11 +3,6 @@ import { render, screen, cleanup, act, fireEvent, waitFor, within } from '@testi
 import { useLocation } from 'react-router-dom';
 import { TestProviders, makeWorkspace, makeQueryClient } from '../../test-utils';
 
-// Leaf-mock the API client (the pattern every suite here uses) and run the real hooks
-// against it. Mocking the ../../api or ../../context barrels instead leaks into every
-// test file that runs after this one: bun module mocks are process-global and never
-// restored, and file order varies by filesystem, so a barrel mock breaks other suites
-// only on some machines.
 // What GET /cluster-access returns on a deployment whose Kubectl Access page is configured.
 const clusterAccess = {
   clusterName: 'eks-demo',
@@ -20,6 +15,11 @@ const clusterAccess = {
 };
 const getClusterAccess = mock(async () => clusterAccess);
 
+// Leaf-mock the API client (the pattern every suite here uses) and run the real hooks
+// against it. Mocking the ../../api or ../../context barrels instead leaks into every
+// test file that runs after this one: bun module mocks are process-global and never
+// restored, and file order varies by filesystem, so a barrel mock breaks other suites
+// only on some machines.
 mock.module('../../api/client', () => ({
   apiClient: {
     startWorkspace: mock(async () => ({})),
