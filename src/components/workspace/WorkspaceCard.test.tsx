@@ -272,7 +272,7 @@ describe('WorkspaceCard SSH access', () => {
     expect(screen.queryByRole('button', { name: /copy ssh command/i })).toBeNull();
   });
 
-  test('a copy the clipboard refuses and the selection fallback cannot complete is reported on the button', async () => {
+  test('a copy the clipboard refuses is reported on the button', async () => {
     const writeText = spyOn(navigator.clipboard, 'writeText').mockRejectedValueOnce(new DOMException('denied', 'NotAllowedError'));
     await renderCard(sshWorkspace());
     const button = await screen.findByRole('button', { name: /copy ssh command/i });

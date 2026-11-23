@@ -28,15 +28,21 @@ export function useCopyToClipboard(resetMs = 2000): [state: CopyState, copy: (te
   return [state, copy];
 }
 
-// The clipboard API exists only in secure contexts (HTTPS or localhost): over plain HTTP the access throws before
-// any await and the selection fallback still runs inside the click. A write the browser refuses is reported as
-// failed, since execCommand needs the click that has passed by then.
+// The clipboard API exists only in secure contexts (HTTPS or localhost); over plain HTTP the access throws
+// synchronously, still inside the click, where execCommand can copy a selection. A write the API refuses is
+// reported as failed.
 async function writeClipboard(text: string): Promise<boolean> {
+  let pending: Promise<void>;
   try {
-    await navigator.clipboard.writeText(text);
-    return true;
+    pending = navigator.clipboard.writeText(text);
   } catch {
     return copyThroughSelection(text);
+  }
+  try {
+    await pending;
+    return true;
+  } catch {
+    return false;
   }
 }
 
