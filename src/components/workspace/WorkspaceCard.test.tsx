@@ -284,7 +284,7 @@ describe('WorkspaceCard SSH access', () => {
       fireEvent.click(link);
     });
     const dialog = screen.getByRole('dialog');
-    expect(within(dialog).getByText('kubectl workspace ssh-config --write --context eks-demo')).toBeDefined();
+    expect(within(dialog).getByText('kubectl workspace ssh-config --write --context eks-demo --cluster-name eks-demo')).toBeDefined();
     expect(within(dialog).getByText('ssh test-ws.team-b.eks-demo.jk8s')).toBeDefined();
     expect(within(dialog).getByText('kubectl workspace open test-ws -n team-b')).toBeDefined();
     expect(within(dialog).getByRole('link', { name: 'Open in VS Code' }).getAttribute('href')).toBe(link.getAttribute('href'));

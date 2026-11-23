@@ -53,7 +53,7 @@ describe('alias and commands', () => {
 
   test('the commands name the alias, the context and the workspace with its namespace', () => {
     expect(sshCommand('my.ws.team-b.eks-demo.jk8s')).toBe('ssh my.ws.team-b.eks-demo.jk8s');
-    expect(sshConfigCommand('eks-demo')).toBe('kubectl workspace ssh-config --write --context eks-demo');
+    expect(sshConfigCommand('eks-demo')).toBe('kubectl workspace ssh-config --write --context eks-demo --cluster-name eks-demo');
     expect(kubectlOpenCommand(workspace)).toBe('kubectl workspace open my.ws -n team-b');
   });
 });

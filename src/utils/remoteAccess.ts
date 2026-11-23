@@ -37,6 +37,8 @@ export const sshCommand = (alias: string): string => `ssh ${alias}`;
 // VS Code's Remote-SSH link as `kubectl workspace open` builds it; windowId=_blank opens a new window.
 export const vscodeRemoteLink = (alias: string): string => `vscode://vscode-remote/ssh-remote+${alias}${REMOTE_HOME}?windowId=_blank`;
 
-export const sshConfigCommand = (contextName: string): string => `kubectl workspace ssh-config --write --context ${contextName}`;
+// The install command in the shape the plugin itself prints for pasting: --cluster-name pins the label the page
+// builds the alias with, even where the context already has an entry under another name.
+export const sshConfigCommand = (clusterName: string): string => `kubectl workspace ssh-config --write --context ${clusterName} --cluster-name ${clusterName}`;
 
 export const kubectlOpenCommand = (workspace: Workspace): string => `kubectl workspace open ${workspace.metadata.name} -n ${workspace.metadata.namespace}`;

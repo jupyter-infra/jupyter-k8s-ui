@@ -261,7 +261,7 @@ export const strings = {
     stepConnect: 'Then open the workspace with Open in VS Code, or from a terminal:',
     stepOpenCommand: 'The plugin can also launch the editor. Add --editor cursor to open Cursor instead:',
     aliasNote: (cluster: string) =>
-      `The alias uses the cluster name "${cluster}", which the plugin derives from the kubectl context the Kubectl Access page sets up. An entry installed with --cluster-name needs that name instead.`,
+      `The alias uses the cluster name "${cluster}", the name the command above installs the SSH entry under. An entry kept under another name is reached with kubectl workspace open.`,
     vscodeUrl: 'https://code.visualstudio.com/',
     remoteSshUrl: 'https://marketplace.visualstudio.com/items?itemName=ms-vscode-remote.remote-ssh',
     releasesUrl: 'https://github.com/jupyter-infra/kubectl-workspace/releases',
