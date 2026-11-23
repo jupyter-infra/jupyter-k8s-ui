@@ -1,19 +1,17 @@
 import type { Workspace } from '../types';
 import { getWorkspaceStatus, isOwnerOrPublic, isValidK8sName } from './workspace';
 
-// The WorkspaceConnection type the operator lists when the workspace's access strategy carries SSH over a
-// WebSocket; kubectl-workspace serves it as the OpenSSH ProxyCommand (jupyter-k8s#509).
-export const SSH_CONNECTION_TYPE = 'ssh-over-websocket';
+// The status.connectionTypes value for SSH over a WebSocket (jupyter-k8s#509).
+const SSH_CONNECTION_TYPE = 'ssh-over-websocket';
 
 // The last label of every alias the plugin's SSH configuration entry matches (Host *.<cluster>.jk8s).
 const ALIAS_SUFFIX = 'jk8s';
 
-// The folder VS Code opens, the workspace user's home where the persistent volume is mounted.
+// The plugin's default --remote-path, the folder VS Code opens.
 const REMOTE_HOME = '/home/jovyan';
 
-// Whether the viewer may reach this workspace over SSH: Running, the owner-or-Public rule of the Open
-// button, and SSH among the connection types. A status without the field predates the field and routes a
-// browser only.
+// Whether the viewer may reach the workspace over SSH. A status without the field comes from an operator
+// before the field and routes a browser only.
 export function canOpenOverSsh(workspace: Workspace, k8sUser: string | null | undefined): boolean {
   return (
     getWorkspaceStatus(workspace) === 'Running' &&
@@ -22,18 +20,16 @@ export function canOpenOverSsh(workspace: Workspace, k8sUser: string | null | un
   );
 }
 
-// Whether a cluster name can be the label of an alias: one DNS label once lowercased, the plugin's rule.
-// Beyond 63 characters the plugin refuses the name and the user installs the entry under a name of their own,
-// which the page cannot know.
+// Beyond 63 characters the plugin refuses the cluster name as the alias label, and the user installs the entry
+// under a name of their own, which the page cannot know.
 export function isAliasLabel(clusterName: string | undefined): clusterName is string {
-  return clusterName !== undefined && isValidK8sName(clusterName.toLowerCase());
+  return clusterName !== undefined && isValidK8sName(clusterName);
 }
 
-// The alias the plugin routes, <workspace>.<namespace>.<cluster>.jk8s. The cluster label is the kubeconfig
-// context name lowercased, the plugin's default; the Kubectl Access page names the context after the
-// cluster, so the two agree unless the user installed the entry with --cluster-name.
+// The alias the plugin routes, <workspace>.<namespace>.<cluster>.jk8s. The plugin takes the label from the
+// kubectl context name, which the Kubectl Access script sets to the cluster name.
 export function sshAlias(workspace: Workspace, clusterName: string): string {
-  return `${workspace.metadata.name}.${workspace.metadata.namespace}.${clusterName.toLowerCase()}.${ALIAS_SUFFIX}`;
+  return `${workspace.metadata.name}.${workspace.metadata.namespace}.${clusterName}.${ALIAS_SUFFIX}`;
 }
 
 export const sshCommand = (alias: string): string => `ssh ${alias}`;

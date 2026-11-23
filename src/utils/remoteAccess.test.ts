@@ -30,7 +30,7 @@ describe('canOpenOverSsh', () => {
 
 describe('isAliasLabel', () => {
   test.each([
-    ['a configured name', 'Demo-Cluster', true],
+    ['a configured name', 'eks-demo', true],
     ['the longest DNS label', 'c'.repeat(63), true],
     ['one character past a DNS label', 'c'.repeat(64), false],
     ['a character the label grammar forbids', 'my_cluster', false],
@@ -43,19 +43,17 @@ describe('isAliasLabel', () => {
 describe('alias and commands', () => {
   const workspace = makeWorkspace({ name: 'my.ws', metadata: { namespace: 'team-b' } });
 
-  test('the alias is <workspace>.<namespace>.<cluster>.jk8s with the cluster name lowercased, as the plugin derives it', () => {
-    expect(sshAlias(workspace, 'Demo-Cluster')).toBe('my.ws.team-b.demo-cluster.jk8s');
+  test('the alias is <workspace>.<namespace>.<cluster>.jk8s', () => {
+    expect(sshAlias(workspace, 'eks-demo')).toBe('my.ws.team-b.eks-demo.jk8s');
   });
 
   test("the link is VS Code's Remote-SSH link to the home folder in a new window", () => {
-    expect(vscodeRemoteLink('my.ws.team-b.demo-cluster.jk8s')).toBe(
-      'vscode://vscode-remote/ssh-remote+my.ws.team-b.demo-cluster.jk8s/home/jovyan?windowId=_blank',
-    );
+    expect(vscodeRemoteLink('my.ws.team-b.eks-demo.jk8s')).toBe('vscode://vscode-remote/ssh-remote+my.ws.team-b.eks-demo.jk8s/home/jovyan?windowId=_blank');
   });
 
-  test('the commands name the alias, the context as configured and the workspace with its namespace', () => {
-    expect(sshCommand('my.ws.team-b.demo-cluster.jk8s')).toBe('ssh my.ws.team-b.demo-cluster.jk8s');
-    expect(sshConfigCommand('Demo-Cluster')).toBe('kubectl workspace ssh-config --write --context Demo-Cluster');
+  test('the commands name the alias, the context and the workspace with its namespace', () => {
+    expect(sshCommand('my.ws.team-b.eks-demo.jk8s')).toBe('ssh my.ws.team-b.eks-demo.jk8s');
+    expect(sshConfigCommand('eks-demo')).toBe('kubectl workspace ssh-config --write --context eks-demo');
     expect(kubectlOpenCommand(workspace)).toBe('kubectl workspace open my.ws -n team-b');
   });
 });
