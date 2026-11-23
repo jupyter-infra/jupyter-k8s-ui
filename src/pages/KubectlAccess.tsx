@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { Box, Typography, Button, Alert, CircularProgress, Stack, Paper, ToggleButtonGroup, ToggleButton, Chip } from '@mui/material';
-import { ContentCopy, Check, Download } from '@mui/icons-material';
+import { ContentCopy, Check, ErrorOutline, Download } from '@mui/icons-material';
 import { useClusterAccess } from '../api';
+import { useCopyToClipboard } from '../hooks';
 import { strings } from '../constants';
 import type { ClusterAccessInfo } from '../types';
 import styles from './KubectlAccess.module.css';
@@ -82,16 +83,10 @@ KUBECONFIG_SETUP`;
 export function KubectlAccess() {
   const { data, isLoading, error } = useClusterAccess();
   const [os, setOs] = useState<OS>('mac');
-  const [copied, setCopied] = useState(false);
+  const [copyState, copy] = useCopyToClipboard();
 
   const script = data ? generateScript(data, os) : '';
   const issuerHostname = data ? (URL.canParse(data.oidcIssuerUrl) ? new URL(data.oidcIssuerUrl).hostname : data.oidcIssuerUrl) : '';
-
-  const handleCopy = async () => {
-    await navigator.clipboard.writeText(script);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
-  };
 
   const handleDownload = () => {
     if (!data) return;
@@ -182,11 +177,11 @@ export function KubectlAccess() {
             <Button
               size="small"
               variant="contained"
-              startIcon={copied ? <Check /> : <ContentCopy />}
-              onClick={handleCopy}
-              color={copied ? 'success' : 'primary'}
+              startIcon={copyState === 'copied' ? <Check /> : copyState === 'failed' ? <ErrorOutline /> : <ContentCopy />}
+              onClick={() => copy(script)}
+              color={copyState === 'copied' ? 'success' : copyState === 'failed' ? 'error' : 'primary'}
             >
-              {copied ? strings.kubectl.copied : strings.kubectl.copy}
+              {copyState === 'copied' ? strings.common.copied : copyState === 'failed' ? strings.common.copyFailed : strings.common.copy}
             </Button>
             <Button size="small" startIcon={<Download />} onClick={handleDownload} color="secondary">
               {strings.kubectl.download}

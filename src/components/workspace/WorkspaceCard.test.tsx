@@ -1,4 +1,4 @@
-import { describe, test, expect, mock, beforeEach } from 'bun:test';
+import { describe, test, expect, mock, beforeEach, spyOn } from 'bun:test';
 import { render, screen, cleanup, act, fireEvent, waitFor, within } from '@testing-library/react';
 import { useLocation } from 'react-router-dom';
 import { TestProviders, makeWorkspace, makeQueryClient } from '../../test-utils';
@@ -270,6 +270,27 @@ describe('WorkspaceCard SSH access', () => {
     });
     expect(screen.queryByRole('link', { name: /open in vs code/i })).toBeNull();
     expect(screen.queryByRole('button', { name: /copy ssh command/i })).toBeNull();
+  });
+
+  test('a cluster name longer than a DNS label cannot be the alias label, so the SSH buttons stay hidden', async () => {
+    getClusterAccess.mockResolvedValueOnce({ ...clusterAccess, clusterName: 'c'.repeat(64) });
+    await renderCard(sshWorkspace());
+    await act(async () => {
+      await new Promise((r) => setTimeout(r, 0));
+    });
+    expect(screen.queryByRole('link', { name: /open in vs code/i })).toBeNull();
+    expect(screen.queryByRole('button', { name: /copy ssh command/i })).toBeNull();
+  });
+
+  test('a copy the clipboard refuses and the selection fallback cannot complete is reported on the button', async () => {
+    const writeText = spyOn(navigator.clipboard, 'writeText').mockRejectedValueOnce(new DOMException('denied', 'NotAllowedError'));
+    await renderCard(sshWorkspace());
+    const button = await screen.findByRole('button', { name: /copy ssh command/i });
+    await act(async () => {
+      fireEvent.click(button);
+    });
+    expect(screen.getByLabelText('Copy failed')).toBeDefined();
+    writeText.mockRestore();
   });
 
   test('the ssh copy button puts the ssh command for the alias on the clipboard', async () => {

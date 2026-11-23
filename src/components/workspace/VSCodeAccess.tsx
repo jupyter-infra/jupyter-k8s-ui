@@ -1,10 +1,10 @@
 import { useState } from 'react';
 import { Button, Dialog, DialogActions, DialogContent, DialogTitle, IconButton, Link, Stack, Tooltip, Typography } from '@mui/material';
 import type { ButtonProps } from '@mui/material';
-import { Check, ContentCopy, Terminal } from '@mui/icons-material';
+import { Check, ContentCopy, ErrorOutline, Terminal } from '@mui/icons-material';
 import type { Workspace } from '../../types';
 import { strings } from '../../constants';
-import { useCopyToClipboard } from '../../hooks';
+import { useCopyToClipboard, type CopyState } from '../../hooks';
 import { kubectlOpenCommand, sshAlias, sshCommand, sshConfigCommand, vscodeRemoteLink } from '../../utils';
 import { NamespacedLink } from '../ui/NamespacedLink';
 import VSCodeLogo from '../../assets/logos/vscode.svg?react';
@@ -42,45 +42,56 @@ export function OpenInVSCodeButton({ workspace, clusterName, size, variant }: Re
   );
 }
 
+// The outcome of the last copy, shown in place of a button's idle label and icon.
+const copyOutcome = (state: CopyState) =>
+  state === 'copied'
+    ? { label: strings.common.copied, icon: <Check fontSize="small" />, color: 'success' as const }
+    : state === 'failed'
+      ? { label: strings.common.copyFailed, icon: <ErrorOutline fontSize="small" />, color: 'error' as const }
+      : undefined;
+
 export function CopySshCommandIconButton({ workspace, clusterName }: RemoteAccessProps) {
-  const [copied, copy] = useCopyToClipboard();
+  const [copyState, copy] = useCopyToClipboard();
+  const outcome = copyOutcome(copyState);
   return (
-    <Tooltip title={copied ? strings.vscode.copied : strings.vscode.copySsh}>
+    <Tooltip title={outcome?.label ?? strings.vscode.copySsh}>
       <IconButton
         size="small"
         onClick={() => copy(sshCommand(sshAlias(workspace, clusterName)))}
-        aria-label={strings.vscode.copySsh}
-        color={copied ? 'success' : 'default'}
+        aria-label={outcome?.label ?? strings.vscode.copySsh}
+        color={outcome?.color ?? 'default'}
       >
-        {copied ? <Check fontSize="small" /> : <Terminal fontSize="small" />}
+        {outcome?.icon ?? <Terminal fontSize="small" />}
       </IconButton>
     </Tooltip>
   );
 }
 
 export function CopySshCommandButton({ workspace, clusterName, size, variant }: RemoteAccessProps & ButtonStyle) {
-  const [copied, copy] = useCopyToClipboard();
+  const [copyState, copy] = useCopyToClipboard();
+  const outcome = copyOutcome(copyState);
   return (
     <Button
       size={size}
       variant={variant}
-      color={copied ? 'success' : 'primary'}
-      startIcon={copied ? <Check /> : <Terminal />}
+      color={outcome?.color ?? 'primary'}
+      startIcon={outcome?.icon ?? <Terminal fontSize="small" />}
       onClick={() => copy(sshCommand(sshAlias(workspace, clusterName)))}
     >
-      {copied ? strings.vscode.copied : strings.vscode.copySsh}
+      {outcome?.label ?? strings.vscode.copySsh}
     </Button>
   );
 }
 
 function CommandBlock({ command }: { command: string }) {
-  const [copied, copy] = useCopyToClipboard();
+  const [copyState, copy] = useCopyToClipboard();
+  const outcome = copyOutcome(copyState);
   return (
     <Stack direction="row" alignItems="center" gap={1} className={styles.command}>
       <code className={styles.code}>{command}</code>
-      <Tooltip title={copied ? strings.vscode.copied : strings.kubectl.copy}>
-        <IconButton size="small" onClick={() => copy(command)} aria-label={strings.vscode.copyCommand(command)} color={copied ? 'success' : 'default'}>
-          {copied ? <Check fontSize="small" /> : <ContentCopy fontSize="small" />}
+      <Tooltip title={outcome?.label ?? strings.common.copy}>
+        <IconButton size="small" onClick={() => copy(command)} aria-label={strings.vscode.copyCommand(command)} color={outcome?.color ?? 'default'}>
+          {outcome?.icon ?? <ContentCopy fontSize="small" />}
         </IconButton>
       </Tooltip>
     </Stack>
