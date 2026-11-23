@@ -14,18 +14,18 @@ function hasBrandedLogo(appType?: string): boolean {
 describe('getAppTypeLogo', () => {
   beforeEach(cleanup);
 
-  test.each(['jupyter', 'jupyterlab'])('exact registry key %p resolves to the branded logo', (appType) => {
+  test.each(['jupyter', 'jupyterlab', 'vscode'])('exact registry key %p resolves to the branded logo', (appType) => {
     expect(hasBrandedLogo(appType)).toBe(true);
   });
 
-  test.each(['jupyter-lab', 'jupyter_lab', 'JupyterLab', 'Jupyter Lab', 'JUPYTER'])(
+  test.each(['jupyter-lab', 'jupyter_lab', 'JupyterLab', 'Jupyter Lab', 'JUPYTER', 'VS Code'])(
     'normalized variant %p resolves to the same branded logo (not the fallback)',
     (appType) => {
       expect(hasBrandedLogo(appType)).toBe(true);
     },
   );
 
-  test.each([undefined, '', 'code-server', 'vscode', 'rstudio'])('unknown / unset appType %p falls back to the neutral icon', (appType) => {
+  test.each([undefined, '', 'code-server', 'rstudio'])('unknown / unset appType %p falls back to the neutral icon', (appType) => {
     expect(hasBrandedLogo(appType)).toBe(false);
   });
 });

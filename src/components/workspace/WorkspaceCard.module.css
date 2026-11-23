@@ -26,7 +26,7 @@
 }
 
 /* App-type logo left of the title/name block: flush to the top, tinted with the theme
-   color (the SVG uses fill=currentColor). Fixed square keeps rows aligned across cards. */
+   color when the SVG uses fill=currentColor. Fixed square keeps rows aligned across cards. */
 .appLogo {
   flex-shrink: 0;
   display: flex;

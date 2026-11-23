@@ -10,16 +10,18 @@
 import type { ComponentType, SVGProps, ReactNode } from 'react';
 import { Apps } from '@mui/icons-material';
 import JupyterLogo from '../../assets/logos/jupyter.svg?react';
+import VSCodeLogo from '../../assets/logos/vscode.svg?react';
 
 type LogoComponent = ComponentType<SVGProps<SVGSVGElement>>;
 
 // Keyed by NORMALIZED appType (lowercased, `-`/`_`/spaces stripped).
-// jupyter / jupyterlab share the Jupyter mark.
+// jupyter / jupyterlab share the Jupyter mark; vscode is the VS Code icon.
 // Normalizing means `jupyter-lab`, `jupyter_lab`, and `JupyterLab`
 // resolve to the same entry instead of silently falling back.
 const APP_TYPE_LOGOS: Record<string, LogoComponent> = {
   jupyter: JupyterLogo,
   jupyterlab: JupyterLogo,
+  vscode: VSCodeLogo,
   // future: admin-supplied logos.
 };
 
