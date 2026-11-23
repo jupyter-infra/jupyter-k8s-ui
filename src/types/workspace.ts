@@ -53,6 +53,9 @@ export interface WorkspaceCondition {
 export interface WorkspaceStatus {
   accessURL?: string;
   conditions?: WorkspaceCondition[];
+  // The WorkspaceConnection types the operator derives from the access strategy (jupyter-k8s#509). Absent
+  // from workspaces of an operator before the field, which route a browser only.
+  connectionTypes?: string[];
 }
 
 export interface Workspace {

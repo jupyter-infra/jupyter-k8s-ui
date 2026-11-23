@@ -66,6 +66,7 @@ export interface K8sWorkspace {
   status?: {
     accessURL?: string;
     conditions?: K8sCondition[];
+    connectionTypes?: string[];
   };
 }
 
@@ -140,6 +141,8 @@ export interface WorkspaceResponse {
       message: string;
       lastTransitionTime?: string;
     }>;
+    // Absent when the operator wrote none: clients read a missing field as a browser route only.
+    connectionTypes?: string[];
   };
 }
 
