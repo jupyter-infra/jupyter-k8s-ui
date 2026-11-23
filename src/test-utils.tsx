@@ -2,7 +2,7 @@
 import { type ReactNode } from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter } from 'react-router-dom';
-import type { Workspace } from './types';
+import type { ClusterAccessInfo, Workspace } from './types';
 import { OWNER_ANNOTATION } from './utils/workspace';
 import { NamespaceProvider, namespaceKeys } from './context/NamespaceContext';
 
@@ -69,4 +69,18 @@ export function makeWorkspace(overrides?: Partial<Workspace> & { owner?: string;
       conditions: [{ type: 'Available', status: 'True', reason: 'Ready', message: '' }],
     },
   } as Workspace;
+}
+
+// What GET /cluster-access returns on a deployment whose Kubectl Access page is configured.
+export function makeClusterAccess(overrides?: Partial<ClusterAccessInfo>): ClusterAccessInfo {
+  return {
+    clusterName: 'eks-demo',
+    apiServer: 'https://api.example.com',
+    caCertBase64: 'LS0t',
+    oidcIssuerUrl: 'https://issuer.example.com/dex',
+    oidcClientId: 'kubectl',
+    oidcClientSecret: 'secret',
+    oidcCallbackPort: 9800,
+    ...overrides,
+  };
 }

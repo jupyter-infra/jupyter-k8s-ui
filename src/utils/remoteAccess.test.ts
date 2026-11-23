@@ -33,6 +33,7 @@ describe('isAliasLabel', () => {
     ['a configured name', 'Demo-Cluster', true],
     ['the longest DNS label', 'c'.repeat(63), true],
     ['one character past a DNS label', 'c'.repeat(64), false],
+    ['a character the label grammar forbids', 'my_cluster', false],
     ['no cluster access configuration', undefined, false],
   ])('%s -> %p', (_label, name, expected) => {
     expect(isAliasLabel(name)).toBe(expected);

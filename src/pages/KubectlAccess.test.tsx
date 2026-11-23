@@ -1,19 +1,11 @@
 import { describe, test, expect, mock, beforeEach } from 'bun:test';
 import { render, screen, cleanup, act, fireEvent } from '@testing-library/react';
-import { TestProviders } from '../test-utils';
+import { TestProviders, makeClusterAccess } from '../test-utils';
 
 // Leaf-mock the API client, the pattern every suite here uses (see WorkspaceCard.test.tsx).
 mock.module('../api/client', () => ({
   apiClient: {
-    getClusterAccess: mock(async () => ({
-      clusterName: 'eks-demo',
-      apiServer: 'https://api.example.com',
-      caCertBase64: 'LS0t',
-      oidcIssuerUrl: 'https://issuer.example.com/dex',
-      oidcClientId: 'kubectl',
-      oidcClientSecret: 'secret',
-      oidcCallbackPort: 9800,
-    })),
+    getClusterAccess: mock(async () => makeClusterAccess()),
   },
   ApiError: class ApiError extends Error {},
 }));

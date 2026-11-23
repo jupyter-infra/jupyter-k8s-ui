@@ -1,7 +1,7 @@
 import { describe, test, expect, mock, beforeEach } from 'bun:test';
 import { render, screen, cleanup, act, fireEvent } from '@testing-library/react';
 import { Routes, Route } from 'react-router-dom';
-import { TestProviders, makeWorkspace, makeQueryClient } from '../test-utils';
+import { TestProviders, makeWorkspace, makeQueryClient, makeClusterAccess } from '../test-utils';
 import type { Workspace } from '../types';
 
 // Leaf-mock the API client, the pattern every suite here uses (see WorkspaceCard.test.tsx).
@@ -11,15 +11,7 @@ mock.module('../api/client', () => ({
     getWorkspace: mock(async () => workspace),
     startWorkspace: mock(async () => ({})),
     stopWorkspace: mock(async () => ({})),
-    getClusterAccess: mock(async () => ({
-      clusterName: 'eks-demo',
-      apiServer: 'https://api.example.com',
-      caCertBase64: '',
-      oidcIssuerUrl: 'https://issuer.example.com',
-      oidcClientId: 'web-app',
-      oidcClientSecret: '',
-      oidcCallbackPort: 9800,
-    })),
+    getClusterAccess: mock(async () => makeClusterAccess()),
   },
   ApiError: class ApiError extends Error {},
 }));

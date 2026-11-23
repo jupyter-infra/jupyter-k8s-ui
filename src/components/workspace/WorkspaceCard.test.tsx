@@ -1,19 +1,9 @@
 import { describe, test, expect, mock, beforeEach, spyOn } from 'bun:test';
 import { render, screen, cleanup, act, fireEvent, waitFor, within } from '@testing-library/react';
 import { useLocation } from 'react-router-dom';
-import { TestProviders, makeWorkspace, makeQueryClient } from '../../test-utils';
+import { TestProviders, makeWorkspace, makeQueryClient, makeClusterAccess } from '../../test-utils';
 
-// What GET /cluster-access returns on a deployment whose Kubectl Access page is configured.
-const clusterAccess = {
-  clusterName: 'eks-demo',
-  apiServer: 'https://api.example.com',
-  caCertBase64: '',
-  oidcIssuerUrl: 'https://issuer.example.com',
-  oidcClientId: 'web-app',
-  oidcClientSecret: '',
-  oidcCallbackPort: 9800,
-};
-const getClusterAccess = mock(async () => clusterAccess);
+const getClusterAccess = mock(async () => makeClusterAccess());
 
 // Leaf-mock the API client (the pattern every suite here uses) and run the real hooks
 // against it. Mocking the ../../api or ../../context barrels instead leaks into every
@@ -273,7 +263,7 @@ describe('WorkspaceCard SSH access', () => {
   });
 
   test('a cluster name longer than a DNS label cannot be the alias label, so the SSH buttons stay hidden', async () => {
-    getClusterAccess.mockResolvedValueOnce({ ...clusterAccess, clusterName: 'c'.repeat(64) });
+    getClusterAccess.mockResolvedValueOnce(makeClusterAccess({ clusterName: 'c'.repeat(64) }));
     await renderCard(sshWorkspace());
     await act(async () => {
       await new Promise((r) => setTimeout(r, 0));
