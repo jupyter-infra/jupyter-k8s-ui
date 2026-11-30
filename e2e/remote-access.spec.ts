@@ -1,6 +1,6 @@
 import { execSync } from 'node:child_process';
 import { test, expect, type Page } from '@playwright/test';
-import { KUBECTL, cardByName, expectOnPath, kubectlGet, waitForCardStatus } from './test-utils';
+import { KIND_CLUSTER, KUBECTL, cardByName, expectOnPath, kubectlGet, waitForCardStatus } from './test-utils';
 
 // The Open in VS Code controls end to end: the operator lists ssh-over-websocket in status.connectionTypes for
 // a workspace whose access strategy carries a WebSocket URL template (e2e/fixtures/ssh-access-strategy.yaml,
@@ -10,8 +10,7 @@ import { KUBECTL, cardByName, expectOnPath, kubectlGet, waitForCardStatus } from
 const RUN_ID = `e2e-ra-${Date.now()}`;
 const SSH_WS = `${RUN_ID}-ssh`;
 const PLAIN_WS = `${RUN_ID}-plain`;
-const CLUSTER = process.env.E2E_KIND_CLUSTER || 'jupyter-k8s-dev';
-const ALIAS = `${SSH_WS}.default.${CLUSTER}.jk8s`;
+const ALIAS = `${SSH_WS}.default.${KIND_CLUSTER}.jk8s`;
 const VSCODE_LINK = `vscode://vscode-remote/ssh-remote+${ALIAS}/home/jovyan?windowId=_blank`;
 
 async function createFromTemplate(page: Page, template: RegExp, name: string) {
@@ -53,7 +52,7 @@ test.describe('Remote access over SSH', () => {
     await expect(page.getByRole('button', { name: /copy ssh command/i })).toBeVisible();
     await link.click();
     const dialog = page.getByRole('dialog');
-    await expect(dialog.getByText(`kubectl workspace ssh-config --write --context ${CLUSTER} --cluster-name ${CLUSTER}`)).toBeVisible();
+    await expect(dialog.getByText(`kubectl workspace ssh-config --write --context ${KIND_CLUSTER} --cluster-name ${KIND_CLUSTER}`)).toBeVisible();
     await expect(dialog.getByText(`ssh ${ALIAS}`)).toBeVisible();
     await expect(dialog.getByText(`kubectl workspace open ${SSH_WS} -n default`)).toBeVisible();
   });
