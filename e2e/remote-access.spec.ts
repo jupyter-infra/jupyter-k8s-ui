@@ -48,7 +48,7 @@ test.describe('Remote access over SSH', () => {
 
     await card.getByRole('button', { name: /more options/i }).click();
     const menu = page.getByRole('menu');
-    await expect(menu.getByText('Remote access')).toBeVisible();
+    await expect(menu.getByText('Remote access', { exact: true })).toBeVisible();
     await expect(menu.getByRole('menuitem', { name: 'Open in Cursor' })).toHaveAttribute('href', editorLink('cursor'));
     await expect(menu.getByRole('menuitem', { name: 'Open in Kiro' })).toHaveAttribute('href', editorLink('kiro'));
     await expect(menu.getByRole('menuitem', { name: 'Open in VS Code' })).toHaveCount(0);
@@ -80,7 +80,7 @@ test.describe('Remote access over SSH', () => {
     const card = await createFromTemplate(page, /select default template/i, PLAIN_WS);
     await expect(card.getByRole('link', { name: /open in/i })).toHaveCount(0);
     await card.getByRole('button', { name: /more options/i }).click();
-    await expect(page.getByRole('menu').getByText('Remote access')).toHaveCount(0);
+    await expect(page.getByRole('menu').getByText('Remote access', { exact: true })).toHaveCount(0);
     await page.keyboard.press('Escape');
     await page.goto(`/workspace/${PLAIN_WS}`);
     await expect(page.getByText('Not enabled', { exact: true })).toBeVisible();
