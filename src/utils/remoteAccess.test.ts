@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import { makeWorkspace } from '../test-utils';
-import { canOpenOverSsh, isAliasLabel, kubectlOpenCommand, remoteAccessState, sshAlias, sshCommand, sshConfigCommand, vscodeRemoteLink } from './remoteAccess';
+import { isAliasLabel, kubectlOpenCommand, remoteAccessState, sshAlias, sshCommand, sshConfigCommand, vscodeRemoteLink } from './remoteAccess';
 
 const available = [{ type: 'Available', status: 'True', reason: 'Ready', message: '' }];
 const progressing = [{ type: 'Progressing', status: 'True', reason: 'PullingImage', message: '' }];
@@ -49,28 +49,6 @@ describe('remoteAccessState', () => {
     ['a stopped workspace', makeWorkspace({ owner: 'alice', spec: { desiredStatus: 'Stopped' }, status: { accessURL: '', conditions: stopped } }), 'pending'],
   ])('%s -> %s', (_label, workspace, expected) => {
     expect(remoteAccessState(workspace, 'alice')).toBe(expected);
-  });
-});
-
-describe('canOpenOverSsh', () => {
-  test.each([
-    [
-      'the owner of a Running workspace that lists SSH',
-      makeWorkspace({ owner: 'alice', status: { accessURL: '', conditions: available, connectionTypes: withSsh } }),
-      true,
-    ],
-    ['another viewer of a Public one', makeWorkspace({ owner: 'bob', status: { accessURL: '', conditions: available, connectionTypes: withSsh } }), true],
-    [
-      'another viewer of an OwnerOnly one',
-      makeWorkspace({ owner: 'bob', spec: { accessType: 'OwnerOnly' }, status: { accessURL: '', conditions: available, connectionTypes: withSsh } }),
-      false,
-    ],
-    ['a workspace still starting', makeWorkspace({ owner: 'alice', status: { accessURL: '', conditions: progressing, connectionTypes: withSsh } }), false],
-    // An operator from before the field writes none: the workspace has a browser route only.
-    ['a status without the field', makeWorkspace({ owner: 'alice', status: { accessURL: 'https://ws.example.com', conditions: available } }), false],
-    ['a field that lists no SSH type', makeWorkspace({ owner: 'alice', status: { accessURL: '', conditions: available, connectionTypes: ['web-ui'] } }), false],
-  ])('%s -> %p', (_label, workspace, expected) => {
-    expect(canOpenOverSsh(workspace, 'alice')).toBe(expected);
   });
 });
 

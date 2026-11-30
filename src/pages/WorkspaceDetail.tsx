@@ -17,7 +17,7 @@ import {
   Schedule,
   Info,
 } from '@mui/icons-material';
-import { useWorkspace, useStartWorkspace, useStopWorkspace, useSshClusterName } from '../api';
+import { useWorkspace, useStartWorkspace, useStopWorkspace } from '../api';
 import { useAuth } from '../context';
 import {
   isOwner as checkIsOwner,
@@ -85,7 +85,6 @@ export function WorkspaceDetail() {
   const { data: workspace, isLoading, error } = useWorkspace(name ?? '');
   const startMutation = useStartWorkspace();
   const stopMutation = useStopWorkspace();
-  const sshClusterName = useSshClusterName(workspace);
 
   if (isLoading) {
     return (
@@ -205,7 +204,7 @@ export function WorkspaceDetail() {
               />
               <InfoRow label="Template" value={<Chip size="small" label={workspace.spec.templateRef?.name ?? 'none'} variant="outlined" />} />
               <InfoRow label="Access" value={<Chip size="small" label={workspace.spec.accessType === 'Public' ? 'Public' : 'Private'} variant="outlined" />} />
-              <InfoRow label={strings.vscode.remoteAccess} value={<RemoteAccessValue workspace={workspace} clusterName={sshClusterName} />} wide />
+              <InfoRow label={strings.vscode.remoteAccess} value={<RemoteAccessValue workspace={workspace} />} wide />
               <InfoRow
                 label="Idle shutdown"
                 value={

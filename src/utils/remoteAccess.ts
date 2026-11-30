@@ -27,11 +27,6 @@ export function remoteAccessState(workspace: Workspace, k8sUser: string | null |
   return 'none';
 }
 
-// Whether the viewer may reach the workspace over SSH from this page.
-export function canOpenOverSsh(workspace: Workspace, k8sUser: string | null | undefined): boolean {
-  return remoteAccessState(workspace, k8sUser) === 'ssh';
-}
-
 // Beyond 63 characters the plugin refuses the cluster name as the alias label, and the user installs the entry
 // under a name of their own, which the page cannot know.
 export function isAliasLabel(clusterName: string | undefined): clusterName is string {

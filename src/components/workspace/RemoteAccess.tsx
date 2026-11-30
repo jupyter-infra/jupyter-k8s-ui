@@ -3,9 +3,8 @@ import { Button, Dialog, DialogActions, DialogContent, DialogTitle, Link, Stack,
 import type { ButtonProps } from '@mui/material';
 import type { Workspace } from '../../types';
 import { strings } from '../../constants';
-import { useAuth } from '../../context';
-import { useClusterAccess } from '../../api';
-import { kubectlOpenCommand, remoteAccessState, sshAlias, sshCommand, sshConfigCommand, vscodeRemoteLink } from '../../utils';
+import { useRemoteAccess } from '../../api';
+import { kubectlOpenCommand, sshAlias, sshCommand, sshConfigCommand, vscodeRemoteLink } from '../../utils';
 import type { RemoteAccessState } from '../../utils';
 import { NamespacedLink } from '../ui/NamespacedLink';
 import { CopyButton, CopyIconButton } from '../ui/CopyButton';
@@ -62,10 +61,8 @@ const REMOTE_ACCESS_TEXT: Record<Exclude<RemoteAccessState, 'ssh'>, string> = {
 // there is no button. Without an alias label the plugin command stands in for the link, since the page cannot
 // build the alias; while the cluster access answer is still on its way the row stays empty rather than painting
 // the command and swapping it for the controls.
-export function RemoteAccessValue({ workspace, clusterName }: { workspace: Workspace; clusterName: string | undefined }) {
-  const { user } = useAuth();
-  const state = remoteAccessState(workspace, user?.k8sUser);
-  const { isLoading } = useClusterAccess(state === 'ssh');
+export function RemoteAccessValue({ workspace }: { workspace: Workspace }) {
+  const { state, clusterName, isLoading } = useRemoteAccess(workspace);
   if (state !== 'ssh') return <>{REMOTE_ACCESS_TEXT[state]}</>;
   if (isLoading) return null;
   if (clusterName === undefined) return <CommandBlock command={kubectlOpenCommand(workspace)} />;

@@ -1,7 +1,8 @@
 import { useQuery, useInfiniteQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { apiClient } from './client';
 import type { CreateWorkspaceRequest, UpdateWorkspaceRequest, Workspace, AdvancedWorkspacePayload, ClusterAccessInfo } from '../types';
-import { canOpenOverSsh, findTrueCondition, getWorkspaceStatus, isAliasLabel, isOwnerOrPublic } from '../utils';
+import { findTrueCondition, getWorkspaceStatus, isAliasLabel, isOwnerOrPublic, remoteAccessState } from '../utils';
+import type { RemoteAccessState } from '../utils';
 import { ApiError, isAuthError } from './auth-interceptor';
 import { useNamespace, namespaceKeys } from '../context/NamespaceContext';
 import { useAuth } from '../context/AuthContext';
@@ -77,14 +78,32 @@ export function useClusterAccess(enabled = true) {
   });
 }
 
-// The cluster name the SSH controls need once the viewer may reach the workspace over SSH; undefined hides
-// them. The alias carries the name the Kubectl Access page is configured with, requested only when needed,
-// and a name the plugin would refuse as an alias label hides the controls too.
-export function useSshClusterName(workspace: Workspace | undefined): string | undefined {
+export interface RemoteAccess {
+  state: RemoteAccessState;
+  // The alias label, once the viewer may connect over SSH: the cluster name the Kubectl Access page is
+  // configured with, requested only then, and only when the plugin accepts it as a label. Undefined hides
+  // the SSH controls.
+  clusterName: string | undefined;
+  // The cluster access answer is still on its way.
+  isLoading: boolean;
+}
+
+// What remote access the viewer has to a workspace, with the cluster name the SSH controls build the alias from.
+export function useRemoteAccess(workspace: Workspace): RemoteAccess {
   const { user } = useAuth();
-  const offered = workspace !== undefined && canOpenOverSsh(workspace, user?.k8sUser);
-  const { data } = useClusterAccess(offered);
-  return offered && isAliasLabel(data?.clusterName) ? data.clusterName : undefined;
+  const state = remoteAccessState(workspace, user?.k8sUser);
+  const offered = state === 'ssh';
+  const { data, isLoading } = useClusterAccess(offered);
+  return {
+    state,
+    clusterName: offered && isAliasLabel(data?.clusterName) ? data.clusterName : undefined,
+    isLoading: offered && isLoading,
+  };
+}
+
+// The cluster name the card's SSH controls need; undefined hides them.
+export function useSshClusterName(workspace: Workspace): string | undefined {
+  return useRemoteAccess(workspace).clusterName;
 }
 
 // poll: false reads the list once for a page that shows no status, such as the create form.
