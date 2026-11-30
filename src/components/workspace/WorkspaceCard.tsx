@@ -49,6 +49,7 @@ export function WorkspaceCard({ workspace }: WorkspaceCardProps) {
 
   const canOpen = workspaceStatus === 'Running' && accessURL && isOwnerOrPublic(workspace, user?.k8sUser);
   const isRunning = spec.desiredStatus === 'Running';
+  const statusColor = getStatusChipColor(workspaceStatus);
 
   const handleOpen = () => {
     if (accessURL && canOpen) window.open(accessURL, '_blank', 'noopener,noreferrer');
@@ -102,15 +103,15 @@ export function WorkspaceCard({ workspace }: WorkspaceCardProps) {
             </IconButton>
           </Stack>
 
+          {/* The status on its own line, so it does not read as one attribute among the chips below. */}
+          <Stack direction="row" alignItems="center" gap={1} sx={{ mb: 1.5 }} title={statusTitle}>
+            <Circle sx={{ fontSize: 10, color: statusColor === 'default' ? 'text.disabled' : `${statusColor}.main` }} aria-hidden="true" />
+            <Typography variant="body2" fontWeight={500}>
+              {statusLabel}
+            </Typography>
+          </Stack>
+
           <Stack direction="row" alignItems="center" gap={1} sx={{ mb: 2.5, flexWrap: 'wrap' }}>
-            <Chip
-              icon={<Circle sx={{ fontSize: 8 }} />}
-              label={statusLabel}
-              title={statusTitle}
-              size="small"
-              color={getStatusChipColor(workspaceStatus)}
-              variant="outlined"
-            />
             <Chip label={spec.image?.split('/').pop() ?? spec.image} size="small" variant="outlined" className={styles.imageChip} title={spec.image} />
             {templateLabel && <Chip label={templateLabel} size="small" variant="outlined" className={styles.imageChip} title={templateLabel} />}
             {/* "Private" reflects accessType (who can connect) — matching the create/edit
