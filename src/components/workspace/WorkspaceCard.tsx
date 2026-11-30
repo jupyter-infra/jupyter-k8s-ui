@@ -18,7 +18,8 @@ import {
   formatMemoryGiB,
 } from '../../utils';
 import { getAppTypeLogo, hasBrowserUI } from '../icons/appTypeLogo';
-import { OpenPrimaryButton, RemoteAccessOverlays } from './RemoteAccess';
+import { CopyStatus } from '../ui/CopyButton';
+import { OpenPrimaryButton, RemoteAccessDialog } from './RemoteAccess';
 import { remoteAccessMenuItems, useRemoteAccessActions } from './remoteAccessMenu';
 import { strings, ACCELERATOR_LABELS } from '../../constants';
 import styles from './WorkspaceCard.module.css';
@@ -204,7 +205,9 @@ export function WorkspaceCard({ workspace }: WorkspaceCardProps) {
           )}
           {remoteAccessMenuItems(remote, Boolean(canOpen), handleMenuClose)}
         </Menu>
-        <RemoteAccessOverlays workspace={workspace} actions={remote} />
+        <RemoteAccessDialog workspace={workspace} actions={remote} />
+        {/* The menu's copy entry is announced here, since the menu closes on the click. */}
+        {remote.alias !== undefined && <CopyStatus state={remote.copyState} />}
       </Card>
 
       {ownerMatch && (

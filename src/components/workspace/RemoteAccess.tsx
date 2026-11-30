@@ -8,7 +8,7 @@ import { editorOrder, editorRemoteLink, kubectlOpenCommand, openActions, sshAlia
 import { editorIcon, type RemoteAccessActions } from './remoteAccessMenu';
 import type { RemoteAccessState } from '../../utils';
 import { NamespacedLink } from '../ui/NamespacedLink';
-import { CopyButton, CopyIconButton, CopyStatus } from '../ui/CopyButton';
+import { CopyButton, CopyIconButton } from '../ui/CopyButton';
 import styles from './RemoteAccess.module.css';
 
 const REMOTE_ACCESS_TEXT: Record<Exclude<RemoteAccessState, 'ssh'>, string> = {
@@ -18,21 +18,17 @@ const REMOTE_ACCESS_TEXT: Record<Exclude<RemoteAccessState, 'ssh'>, string> = {
   none: strings.remote.remoteAccessDisabled,
 };
 
-// The dialog and the copy announcement behind a set of controls, rendered once next to them.
-export function RemoteAccessOverlays({ workspace, actions }: { workspace: Workspace; actions: RemoteAccessActions }) {
+// The setup dialog behind a set of controls, rendered once next to them; nothing without an SSH route to set up.
+export function RemoteAccessDialog({ workspace, actions }: { workspace: Workspace; actions: RemoteAccessActions }) {
+  if (actions.clusterName === undefined) return null;
   return (
-    <>
-      {actions.clusterName !== undefined && (
-        <SetupDialog
-          open={actions.dialog.open}
-          onClose={actions.closeDialog}
-          workspace={workspace}
-          clusterName={actions.clusterName}
-          editor={actions.dialog.editor}
-        />
-      )}
-      <CopyStatus state={actions.copyState} />
-    </>
+    <SetupDialog
+      open={actions.dialog.open}
+      onClose={actions.closeDialog}
+      workspace={workspace}
+      clusterName={actions.clusterName}
+      editor={actions.dialog.editor}
+    />
   );
 }
 
@@ -47,9 +43,9 @@ interface OpenPrimaryButtonProps {
 }
 
 // The workspace's native way in: the browser for an app with a browser UI, else VS Code. The editor button is a
-// link, so the browser hands the scheme to the desktop app; its click also opens the setup dialog (rendered by the
-// page's RemoteAccessOverlays), since a page cannot tell whether the machine is set up. Nothing renders when the
-// viewer has no way in.
+// link, so the browser hands the scheme to the desktop app; its click also opens the setup dialog (the page's
+// RemoteAccessDialog), since a page cannot tell whether the machine is set up. Nothing renders when the viewer has
+// no way in.
 export function OpenPrimaryButton({ actions, browser, onOpenBrowser, browserLabel, size, variant }: OpenPrimaryButtonProps) {
   const { primary } = openActions({ browser, ssh: actions.alias !== undefined });
   if (primary === undefined) return null;
@@ -80,7 +76,7 @@ export function OpenPrimaryButton({ actions, browser, onOpenBrowser, browserLabe
 // connect over SSH, otherwise the reason there is no way in. Without an alias label the plugin command stands in,
 // since the page cannot build the alias. While the viewer's identity or the cluster access answer is still on its way
 // the row stays empty rather than painting a reason or the plugin command and swapping it afterwards. The dialog
-// the setup entry opens is the page's RemoteAccessOverlays.
+// the setup entry opens is the page's RemoteAccessDialog.
 export function RemoteAccessValue({ workspace, actions }: { workspace: Workspace; actions: RemoteAccessActions }) {
   if (actions.isLoading) return null;
   if (actions.state !== 'ssh') return <>{REMOTE_ACCESS_TEXT[actions.state]}</>;

@@ -16,7 +16,7 @@ import {
   formatCpuCores,
   formatMemoryGiB,
 } from '../utils';
-import { OpenPrimaryButton, RemoteAccessOverlays, RemoteAccessValue } from '../components/workspace/RemoteAccess';
+import { OpenPrimaryButton, RemoteAccessDialog, RemoteAccessValue } from '../components/workspace/RemoteAccess';
 import { useRemoteAccessActions } from '../components/workspace/remoteAccessMenu';
 import { hasBrowserUI } from '../components/icons/appTypeLogo';
 import type { Workspace, WorkspaceCondition } from '../types';
@@ -264,7 +264,7 @@ function WorkspaceDetailContent({ workspace }: { workspace: Workspace }) {
           </Paper>
         </Box>
       </Stack>
-      <RemoteAccessOverlays workspace={workspace} actions={remote} />
+      <RemoteAccessDialog workspace={workspace} actions={remote} />
     </Box>
   );
 }
