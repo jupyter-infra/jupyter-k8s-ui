@@ -106,33 +106,28 @@ describe('alias and commands', () => {
 
 describe('editorOrder', () => {
   test.each([
-    ['no choice yet', undefined, ['vscode', 'cursor', 'kiro']],
-    ['nothing stored', null, ['vscode', 'cursor', 'kiro']],
-    ['Cursor chosen last', 'cursor', ['cursor', 'vscode', 'kiro']],
-    ['Kiro chosen last', 'kiro', ['kiro', 'vscode', 'cursor']],
-    // A value this build does not know, from an older or newer build, falls back to the default order.
-    ['a stored value naming no known editor', 'zed', ['vscode', 'cursor', 'kiro']],
-  ])('%s -> %p', (_label, preferred, expected) => {
-    expect(editorOrder(preferred)).toEqual(expected);
+    ['no editor clicked', undefined, ['vscode', 'cursor', 'kiro']],
+    ['Cursor clicked', 'cursor', ['cursor', 'vscode', 'kiro']],
+    ['Kiro clicked', 'kiro', ['kiro', 'vscode', 'cursor']],
+  ] as const)('%s -> %p', (_label, first, expected) => {
+    expect(editorOrder(first)).toEqual(expected);
   });
 });
 
 describe('openActions', () => {
-  const editors = editorOrder('cursor');
-
   test('a browser app with the SSH route: the browser is primary, every editor is in the menu in order', () => {
-    expect(openActions({ browser: true, ssh: true, editors })).toEqual({ primary: { kind: 'browser' }, editors: ['cursor', 'vscode', 'kiro'] });
+    expect(openActions({ browser: true, ssh: true })).toEqual({ primary: { kind: 'browser' }, editors: ['vscode', 'cursor', 'kiro'] });
   });
 
-  test('an app without a browser UI: the first editor is primary, the other two are in the menu', () => {
-    expect(openActions({ browser: false, ssh: true, editors })).toEqual({ primary: { kind: 'editor', editor: 'cursor' }, editors: ['vscode', 'kiro'] });
+  test('an app without a browser UI: VS Code is primary, the other two are in the menu', () => {
+    expect(openActions({ browser: false, ssh: true })).toEqual({ primary: { kind: 'editor', editor: 'vscode' }, editors: ['cursor', 'kiro'] });
   });
 
   test('a browser app without the SSH route: the browser alone, no menu', () => {
-    expect(openActions({ browser: true, ssh: false, editors })).toEqual({ primary: { kind: 'browser' }, editors: [] });
+    expect(openActions({ browser: true, ssh: false })).toEqual({ primary: { kind: 'browser' }, editors: [] });
   });
 
   test('no way in: nothing', () => {
-    expect(openActions({ browser: false, ssh: false, editors })).toEqual({ primary: undefined, editors: [] });
+    expect(openActions({ browser: false, ssh: false })).toEqual({ primary: undefined, editors: [] });
   });
 });

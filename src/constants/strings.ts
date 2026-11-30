@@ -247,8 +247,6 @@ export const strings = {
     openIn: (editor: string) => `Open in ${editor}`,
     rowOpenIn: 'Open in',
     separator: '·',
-    editorPreference: 'Editor for remote access',
-    preferenceHint: 'Prefer Cursor or Kiro? Choose it under your profile menu.',
     copySsh: 'Copy SSH command',
     setup: 'Set up remote access…',
     setupTitle: 'Set up remote access',

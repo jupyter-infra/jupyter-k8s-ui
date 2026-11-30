@@ -1,5 +1,5 @@
 import type { Workspace } from '../types';
-import { EDITORS, EDITOR_INFO, isEditor, type Editor } from '../constants/editors';
+import { EDITORS, EDITOR_INFO, type Editor } from '../constants/editors';
 import { getWorkspaceStatus, isOwnerOrPublic, isValidK8sName } from './workspace';
 
 // The status.connectionTypes value for SSH over a WebSocket (jupyter-k8s#509).
@@ -47,26 +47,25 @@ export const sshCommand = (alias: string): string => `ssh ${alias}`;
 export const editorRemoteLink = (editor: Editor, alias: string): string =>
   `${EDITOR_INFO[editor].scheme}://vscode-remote/ssh-remote+${alias}${REMOTE_HOME}?windowId=_blank`;
 
-// The editors in the order the controls offer them: the one the viewer last opened a workspace with first, then
-// the default order. A stored value naming no known editor leaves the default order.
-export function editorOrder(preferred: string | null | undefined): Editor[] {
-  if (!isEditor(preferred)) return [...EDITORS];
-  return [preferred, ...EDITORS.filter((editor) => editor !== preferred)];
+// The editors with `first` moved to the front, for a dialog named after the editor the viewer clicked.
+export function editorOrder(first?: Editor): Editor[] {
+  if (first === undefined) return [...EDITORS];
+  return [first, ...EDITORS.filter((editor) => editor !== first)];
 }
 
 export type OpenAction = { kind: 'browser' } | { kind: 'editor'; editor: Editor };
 
 export interface OpenActions {
-  // The workspace's native way in: the browser when the app has a browser UI, else the first editor.
+  // The workspace's native way in: the browser when the app has a browser UI, else VS Code.
   primary: OpenAction | undefined;
   // The editors the menu lists, in order; empty without the SSH route.
   editors: Editor[];
 }
 
 // `browser`: the viewer can open the workspace in a browser now; `ssh`: the SSH route is offered to the viewer.
-export function openActions({ browser, ssh, editors }: { browser: boolean; ssh: boolean; editors: Editor[] }): OpenActions {
-  const [first, ...rest] = editors;
-  if (browser) return { primary: { kind: 'browser' }, editors: ssh ? editors : [] };
+export function openActions({ browser, ssh }: { browser: boolean; ssh: boolean }): OpenActions {
+  const [first, ...rest] = EDITORS;
+  if (browser) return { primary: { kind: 'browser' }, editors: ssh ? [...EDITORS] : [] };
   if (ssh && first) return { primary: { kind: 'editor', editor: first }, editors: rest };
   return { primary: undefined, editors: [] };
 }

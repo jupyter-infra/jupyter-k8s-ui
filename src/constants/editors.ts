@@ -12,7 +12,7 @@ export interface EditorInfo {
   extensionUrl?: string;
 }
 
-// Default order; the first entry is the editor offered before the viewer has chosen one.
+// The order the controls offer them in; the first is the primary for an app without a browser UI.
 export const EDITORS: readonly Editor[] = ['vscode', 'cursor', 'kiro'];
 export const DEFAULT_EDITOR: Editor = 'vscode';
 
@@ -26,7 +26,3 @@ export const EDITOR_INFO: Record<Editor, EditorInfo> = {
   cursor: { name: 'Cursor', scheme: 'cursor', downloadUrl: 'https://cursor.com/' },
   kiro: { name: 'Kiro', scheme: 'kiro', downloadUrl: 'https://kiro.dev/' },
 };
-
-export function isEditor(value: unknown): value is Editor {
-  return typeof value === 'string' && (EDITORS as readonly string[]).includes(value);
-}

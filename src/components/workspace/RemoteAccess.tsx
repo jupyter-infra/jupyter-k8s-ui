@@ -2,9 +2,8 @@ import { Button, Dialog, DialogActions, DialogContent, DialogTitle, Link, Stack,
 import type { ButtonProps } from '@mui/material';
 import { OpenInNew, Tune } from '@mui/icons-material';
 import type { Workspace } from '../../types';
-import { strings, EDITOR_INFO } from '../../constants';
+import { strings, DEFAULT_EDITOR, EDITOR_INFO } from '../../constants';
 import type { Editor } from '../../constants';
-import { usePreferredEditor } from '../../hooks';
 import { editorOrder, editorRemoteLink, kubectlOpenCommand, openActions, sshAlias, sshCommand, sshConfigCommand } from '../../utils';
 import { editorIcon, useRemoteAccessActions, type RemoteAccessActions } from './remoteAccessMenu';
 import type { RemoteAccessState } from '../../utils';
@@ -52,7 +51,7 @@ interface OpenPrimaryButtonProps {
 // dialog, since a page cannot tell whether the machine is set up. Nothing renders when the viewer has no way in.
 export function OpenPrimaryButton({ workspace, browser, onOpenBrowser, browserLabel, size, variant }: OpenPrimaryButtonProps) {
   const actions = useRemoteAccessActions(workspace);
-  const { primary } = openActions({ browser, ssh: actions.alias !== undefined, editors: actions.editors });
+  const { primary } = openActions({ browser, ssh: actions.alias !== undefined });
   if (primary === undefined) return null;
   if (primary.kind === 'browser') {
     return (
@@ -138,12 +137,11 @@ interface SetupDialogProps {
 }
 
 // The setup steps a page cannot check: the editor, kubectl, the plugin, the SSH entry. The editor the viewer
-// clicked, or else the preferred one, comes first in the editor list and names the title and the final button.
+// clicked, or else VS Code, comes first in the editor list and names the title and the final button.
 export function SetupDialog({ open, onClose, workspace, clusterName, editor }: SetupDialogProps) {
-  const preferred = usePreferredEditor();
   const alias = sshAlias(workspace, clusterName);
-  const editors = editorOrder(editor ?? preferred);
-  const target = editor ?? preferred;
+  const editors = editorOrder(editor);
+  const target = editor ?? DEFAULT_EDITOR;
   const targetName = EDITOR_INFO[target].name;
   return (
     <Dialog open={open} onClose={onClose} maxWidth="sm" fullWidth>
@@ -198,9 +196,6 @@ export function SetupDialog({ open, onClose, workspace, clusterName, editor }: S
         </ol>
         <Typography variant="caption" color="text.secondary" component="p" sx={{ mt: 2 }}>
           {strings.remote.aliasNote(clusterName)}
-        </Typography>
-        <Typography variant="caption" color="text.secondary" component="p" sx={{ mt: 1 }}>
-          {strings.remote.preferenceHint}
         </Typography>
       </DialogContent>
       <DialogActions sx={{ px: 3, pb: 2 }}>

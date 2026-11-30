@@ -1,5 +1,5 @@
 export { strings, imageOptions, resourceBounds, ACCELERATOR_LABELS } from './strings';
-export { EDITORS, EDITOR_INFO, DEFAULT_EDITOR, isEditor, type Editor, type EditorInfo } from './editors';
+export { EDITORS, EDITOR_INFO, DEFAULT_EDITOR, type Editor, type EditorInfo } from './editors';
 
 // Resource calculation constants
 export const RESOURCE_DEFAULTS = {

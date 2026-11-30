@@ -2,11 +2,11 @@ import { useState, type ReactNode } from 'react';
 import { Divider, ListItemIcon, ListSubheader, MenuItem, Typography } from '@mui/material';
 import { ContentCopy, OpenInNew, Tune } from '@mui/icons-material';
 import type { Workspace } from '../../types';
-import { strings, EDITOR_INFO } from '../../constants';
+import { strings, EDITORS, EDITOR_INFO } from '../../constants';
 import type { Editor } from '../../constants';
 import { useRemoteAccess } from '../../api';
-import { useCopyToClipboard, usePreferredEditor, type CopyState } from '../../hooks';
-import { editorOrder, editorRemoteLink, openActions, sshAlias, sshCommand } from '../../utils';
+import { useCopyToClipboard, type CopyState } from '../../hooks';
+import { editorRemoteLink, openActions, sshAlias, sshCommand } from '../../utils';
 import type { RemoteAccessState } from '../../utils';
 import VSCodeLogo from '../../assets/logos/vscode.svg?react';
 
@@ -17,7 +17,7 @@ export interface RemoteAccessActions {
   // The alias label once the viewer may connect over SSH, undefined otherwise; `alias` is built from it.
   clusterName: string | undefined;
   alias: string | undefined;
-  // Every editor, the viewer's preferred one first.
+  // Every editor, in the order the controls offer them.
   editors: Editor[];
   // The setup dialog: closed, or open for the editor the viewer clicked (undefined from the setup entry).
   dialog: { editor: Editor | undefined } | null;
@@ -29,7 +29,6 @@ export interface RemoteAccessActions {
 
 export function useRemoteAccessActions(workspace: Workspace): RemoteAccessActions {
   const { state, clusterName, isLoading } = useRemoteAccess(workspace);
-  const preferred = usePreferredEditor();
   const [dialog, setDialog] = useState<{ editor: Editor | undefined } | null>(null);
   const [copyState, copy] = useCopyToClipboard();
   const alias = clusterName === undefined ? undefined : sshAlias(workspace, clusterName);
@@ -38,7 +37,7 @@ export function useRemoteAccessActions(workspace: Workspace): RemoteAccessAction
     isLoading,
     clusterName,
     alias,
-    editors: editorOrder(preferred),
+    editors: [...EDITORS],
     dialog,
     openDialog: (editor) => setDialog({ editor }),
     closeDialog: () => setDialog(null),
@@ -58,7 +57,7 @@ export function editorIcon(editor: Editor): ReactNode {
 export function remoteAccessMenuItems(actions: RemoteAccessActions, browser: boolean, closeMenu: () => void): ReactNode[] {
   const alias = actions.alias;
   if (alias === undefined) return [];
-  const { editors } = openActions({ browser, ssh: true, editors: actions.editors });
+  const { editors } = openActions({ browser, ssh: true });
   return [
     <Divider key="remote-access-divider" />,
     <ListSubheader key="remote-access-header" disableSticky>

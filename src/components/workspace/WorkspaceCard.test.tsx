@@ -2,7 +2,6 @@ import { describe, test, expect, mock, beforeEach, spyOn } from 'bun:test';
 import { render, screen, cleanup, act, fireEvent, waitFor, within } from '@testing-library/react';
 import { useLocation } from 'react-router-dom';
 import { TestProviders, makeWorkspace, makeQueryClient, makeClusterAccess } from '../../test-utils';
-import { setPreferredEditor } from '../../hooks';
 
 const getClusterAccess = mock(async () => makeClusterAccess());
 
@@ -256,7 +255,6 @@ describe('WorkspaceCard open controls', () => {
   };
 
   beforeEach(() => {
-    localStorage.clear();
     getClusterAccess.mockClear();
   });
 
@@ -287,31 +285,7 @@ describe('WorkspaceCard open controls', () => {
     expect(labels).not.toContain('Open in VS Code');
   });
 
-  test('the editor chosen in the profile menu is the primary; every card follows the change at once', async () => {
-    localStorage.setItem('remote-editor', 'cursor');
-    await renderCard(vscodeWorkspace(), <WorkspaceCard workspace={vscodeWorkspace({ name: 'second-ws' })} />);
-    expect(screen.getAllByRole('link', { name: 'Open in Cursor' })).toHaveLength(2);
-    expect(screen.getAllByRole('link', { name: 'Open in Cursor' })[0]?.getAttribute('href')).toBe(CURSOR);
-    await act(async () => {
-      setPreferredEditor('kiro');
-    });
-    expect(screen.getAllByRole('link', { name: 'Open in Kiro' })).toHaveLength(2);
-    expect(screen.queryByRole('link', { name: 'Open in Cursor' })).toBeNull();
-    await openKebab();
-    expect(
-      menuEntries()
-        .map(([label]) => label)
-        .slice(-4),
-    ).toEqual(['Open in VS Code', 'Open in Cursor', 'Copy SSH command', 'Set up remote access…']);
-  });
-
-  test('a stored editor this build does not know leaves VS Code primary', async () => {
-    localStorage.setItem('remote-editor', 'zed');
-    await renderCard(vscodeWorkspace());
-    expect(await screen.findByRole('link', { name: 'Open in VS Code' })).toBeDefined();
-  });
-
-  test('an editor entry opens the dialog named after it with its download link first, and leaves the preference alone', async () => {
+  test('an editor entry opens the dialog named after it with its download link first', async () => {
     await renderCard(vscodeWorkspace());
     expect(screen.getByRole('link', { name: 'Open in VS Code' })).toBeDefined();
     await openKebab();
@@ -333,11 +307,9 @@ describe('WorkspaceCard open controls', () => {
     expect(within(dialog).getByText('kubectl workspace ssh-config --write --context eks-demo --cluster-name eks-demo')).toBeDefined();
     expect(within(dialog).getByText('ssh test-ws.default.eks-demo.jk8s')).toBeDefined();
     expect(within(dialog).getByText('kubectl workspace open test-ws -n default')).toBeDefined();
-    expect(within(dialog).getByText('Prefer Cursor or Kiro? Choose it under your profile menu.')).toBeDefined();
-    expect(localStorage.getItem('remote-editor')).toBeNull();
   });
 
-  test('the setup entry opens the dialog under its own title, to open with the preferred editor', async () => {
+  test('the setup entry opens the dialog under its own title, to open with VS Code', async () => {
     await renderCard(sshWorkspace());
     await openKebab();
     await act(async () => {

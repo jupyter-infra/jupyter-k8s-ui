@@ -3,7 +3,6 @@ import { render, screen, cleanup, act, fireEvent } from '@testing-library/react'
 import { Routes, Route } from 'react-router-dom';
 import { TestProviders, makeWorkspace, makeQueryClient, makeClusterAccess } from '../test-utils';
 import { ApiError } from '../api/auth-interceptor';
-import { setPreferredEditor } from '../hooks';
 import type { Workspace } from '../types';
 
 const getClusterAccess = mock(async () => makeClusterAccess());
@@ -59,7 +58,6 @@ async function renderDetail(ws: Workspace, { viewerKnown = true, queryClient = m
 
 beforeEach(() => {
   cleanup();
-  localStorage.clear();
 });
 
 describe('WorkspaceDetail remote access row', () => {
@@ -79,7 +77,7 @@ describe('WorkspaceDetail remote access row', () => {
     expect(screen.getByRole('heading', { name: 'Set up remote access' })).toBeDefined();
   });
 
-  test('a VS Code workspace: Open in VS Code is the primary link in the header, no Open workspace button; Cursor when the viewer prefers it', async () => {
+  test('a VS Code workspace: Open in VS Code is the primary link in the header, no Open workspace button', async () => {
     const ws = sshWorkspace();
     ws.spec.appType = 'vscode';
     await renderDetail(ws);
@@ -88,16 +86,6 @@ describe('WorkspaceDetail remote access row', () => {
     expect(vscodeLinks).toHaveLength(2);
     expect(vscodeLinks[0]?.getAttribute('href')).toBe('vscode://vscode-remote/ssh-remote+test-ws.team-b.eks-demo.jk8s/home/jovyan?windowId=_blank');
     expect(screen.queryByRole('button', { name: /open workspace/i })).toBeNull();
-    await act(async () => {
-      setPreferredEditor('cursor');
-    });
-    // The header's primary and the row's first link both name Cursor now.
-    const cursorLinks = screen.getAllByRole('link', { name: 'Open in Cursor' });
-    expect(cursorLinks).toHaveLength(2);
-    expect(cursorLinks.map((link) => link.getAttribute('href'))).toEqual(
-      Array(2).fill('cursor://vscode-remote/ssh-remote+test-ws.team-b.eks-demo.jk8s/home/jovyan?windowId=_blank'),
-    );
-    expect(screen.getAllByRole('link', { name: /^open in /i })[1]).toBe(cursorLinks[1]!);
   });
 
   test("while the viewer is unknown the row shows nothing, not the owner's own private workspace as another owner's", async () => {
