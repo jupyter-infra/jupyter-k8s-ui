@@ -61,22 +61,30 @@ beforeEach(() => {
 });
 
 describe('WorkspaceDetail remote access row', () => {
-  test('a Running workspace listing ssh-over-websocket gets Open in VS Code and Copy SSH command in the row, Open workspace in the header', async () => {
+  test('a browser app with the SSH route: Open workspace with the editor menu in the header, the ssh command in the row', async () => {
     await renderDetail(sshWorkspace());
-    const link = await screen.findByRole('link', { name: /open in vs code/i });
-    expect(link.getAttribute('href')).toBe('vscode://vscode-remote/ssh-remote+test-ws.team-b.eks-demo.jk8s/home/jovyan?windowId=_blank');
-    expect(screen.getAllByRole('link', { name: /open in vs code/i })).toHaveLength(1);
-    expect(screen.getByRole('button', { name: /copy ssh command/i })).toBeDefined();
+    expect(await screen.findByText('ssh test-ws.team-b.eks-demo.jk8s')).toBeDefined();
     expect(screen.getByRole('button', { name: /open workspace/i })).toBeDefined();
-    expect(screen.getByText('Remote access')).toBeDefined();
+    const arrow = screen.getByRole('button', { name: /more ways to open/i });
+    expect(screen.queryByRole('link', { name: /open in/i })).toBeNull();
+    await act(async () => {
+      fireEvent.click(arrow);
+    });
+    expect(screen.getByRole('menuitem', { name: 'Open in VS Code' }).getAttribute('href')).toBe(
+      'vscode://vscode-remote/ssh-remote+test-ws.team-b.eks-demo.jk8s/home/jovyan?windowId=_blank',
+    );
+    expect(screen.getByRole('menuitem', { name: 'Open in Cursor' })).toBeDefined();
+    expect(screen.getByRole('menuitem', { name: 'Open in Kiro' })).toBeDefined();
   });
 
-  test('a VS Code workspace has no Open workspace button, its row carries the controls', async () => {
+  test('a VS Code workspace: Open in VS Code is the primary link in the header, no Open workspace button', async () => {
     const ws = sshWorkspace();
     ws.spec.appType = 'vscode';
     await renderDetail(ws);
-    expect(await screen.findByRole('link', { name: /open in vs code/i })).toBeDefined();
+    const primary = await screen.findByRole('link', { name: 'Open in VS Code' });
+    expect(primary.getAttribute('href')).toBe('vscode://vscode-remote/ssh-remote+test-ws.team-b.eks-demo.jk8s/home/jovyan?windowId=_blank');
     expect(screen.queryByRole('button', { name: /open workspace/i })).toBeNull();
+    expect(screen.getAllByRole('link', { name: /open in/i })).toHaveLength(1);
   });
 
   test("while the viewer is unknown the row shows nothing, not the owner's own private workspace as another owner's", async () => {
@@ -168,15 +176,13 @@ describe('WorkspaceDetail remote access row', () => {
     expect(getClusterAccess).not.toHaveBeenCalled();
   });
 
-  test('Copy SSH command puts the ssh command for the alias on the clipboard', async () => {
+  test("the row's copy button puts the ssh command for the alias on the clipboard", async () => {
     await navigator.clipboard.writeText('');
     await renderDetail(sshWorkspace());
-    const button = await screen.findByRole('button', { name: /copy ssh command/i });
+    const button = await screen.findByRole('button', { name: 'Copy ssh test-ws.team-b.eks-demo.jk8s' });
     await act(async () => {
       fireEvent.click(button);
     });
     expect(await navigator.clipboard.readText()).toBe('ssh test-ws.team-b.eks-demo.jk8s');
-    expect(screen.getByRole('status').textContent).toBe('Copied!');
-    expect(screen.getByRole('button', { name: /copy ssh command/i })).toBeDefined();
   });
 });

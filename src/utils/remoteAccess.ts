@@ -1,4 +1,5 @@
 import type { Workspace } from '../types';
+import { EDITORS, EDITOR_INFO, isEditor, type Editor } from '../constants/editors';
 import { getWorkspaceStatus, isOwnerOrPublic, isValidK8sName } from './workspace';
 
 // The status.connectionTypes value for SSH over a WebSocket (jupyter-k8s#509).
@@ -41,8 +42,34 @@ export function sshAlias(workspace: Workspace, clusterName: string): string {
 
 export const sshCommand = (alias: string): string => `ssh ${alias}`;
 
-// VS Code's Remote-SSH link as `kubectl workspace open` builds it; windowId=_blank opens a new window.
-export const vscodeRemoteLink = (alias: string): string => `vscode://vscode-remote/ssh-remote+${alias}${REMOTE_HOME}?windowId=_blank`;
+// The editor's Remote-SSH link as `kubectl workspace open --editor <editor>` builds it: the editor's own scheme on
+// the shared path; windowId=_blank opens a new window.
+export const editorRemoteLink = (editor: Editor, alias: string): string =>
+  `${EDITOR_INFO[editor].scheme}://vscode-remote/ssh-remote+${alias}${REMOTE_HOME}?windowId=_blank`;
+
+// The editors in the order the controls offer them: the one the viewer last opened a workspace with first, then
+// the default order. A stored value naming no known editor leaves the default order.
+export function editorOrder(preferred: string | null | undefined): Editor[] {
+  if (!isEditor(preferred)) return [...EDITORS];
+  return [preferred, ...EDITORS.filter((editor) => editor !== preferred)];
+}
+
+export type OpenAction = { kind: 'browser' } | { kind: 'editor'; editor: Editor };
+
+export interface OpenActions {
+  // The workspace's native way in: the browser when the app has a browser UI, else the first editor.
+  primary: OpenAction | undefined;
+  // The editors the menu lists, in order; empty without the SSH route.
+  editors: Editor[];
+}
+
+// `browser`: the viewer can open the workspace in a browser now; `ssh`: the SSH route is offered to the viewer.
+export function openActions({ browser, ssh, editors }: { browser: boolean; ssh: boolean; editors: Editor[] }): OpenActions {
+  const [first, ...rest] = editors;
+  if (browser) return { primary: { kind: 'browser' }, editors: ssh ? editors : [] };
+  if (ssh && first) return { primary: { kind: 'editor', editor: first }, editors: rest };
+  return { primary: undefined, editors: [] };
+}
 
 // The install command in the shape the plugin itself prints for pasting: --cluster-name pins the label the page
 // builds the alias with, even where the context already has an entry under another name.

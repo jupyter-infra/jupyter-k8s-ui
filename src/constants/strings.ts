@@ -241,34 +241,37 @@ export const strings = {
     bannerHintIcon: 'in the toolbar.',
   },
 
-  // The Open in VS Code button and its setup dialog. Sentences with an inline link are assembled in the
-  // component from the fragments around the link text.
-  vscode: {
-    open: 'Open in VS Code',
+  // The open controls for a workspace over SSH and their setup dialog. Sentences with an inline link are assembled
+  // in the component from the fragments around the link text.
+  remote: {
+    openIn: (editor: string) => `Open in ${editor}`,
+    moreWaysToOpen: 'More ways to open',
     copySsh: 'Copy SSH command',
+    setup: 'Set up remote access…',
+    setupTitle: 'Set up remote access',
     remoteAccess: 'Remote access',
     remoteAccessPending: 'Shown once the workspace is running',
     remoteAccessOwnerOnly: 'Available to the owner only',
     remoteAccessPlatform: "Through the platform's own tools",
     remoteAccessDisabled: 'Not enabled',
-    dialogIntro:
-      'VS Code opens this workspace over SSH through the kubectl-workspace plugin. If VS Code did not open, set up this machine once, then use Open in VS Code below.',
+    dialogIntro: (editor: string) =>
+      `${editor} opens this workspace over SSH through the kubectl-workspace plugin. If ${editor} did not open, set up this machine once, then use Open in ${editor} below.`,
+    setupIntro:
+      'Desktop editors open this workspace over SSH through the kubectl-workspace plugin. Set up this machine once, then open the workspace from the Open menu.',
     stepEditorBefore: 'Install',
-    stepEditorLink: 'VS Code',
-    stepEditorMid: 'and its',
+    stepEditorExtension: 'and its',
     stepExtensionLink: 'Remote - SSH extension',
+    stepEditorLast: 'or',
     stepKubectlBefore: 'Configure kubectl for this cluster from the',
     stepKubectlLink: 'Kubectl Access page',
     stepPluginBefore: 'Install the kubectl-workspace plugin from its',
     stepPluginLink: 'releases page',
     stepPluginAfter: ': unpack the archive for your system and put the kubectl-workspace binary on your PATH.',
     stepSshConfig: 'Once per cluster, install the SSH configuration entry:',
-    stepConnect: 'Then open the workspace with Open in VS Code, or from a terminal:',
-    stepOpenCommand: 'The plugin can also launch the editor. Add --editor cursor to open Cursor instead:',
+    stepConnect: (editor: string) => `Then open the workspace with Open in ${editor}, or from a terminal:`,
+    stepOpenCommand: 'The plugin can also launch the editor:',
     aliasNote: (cluster: string) =>
       `The alias uses the cluster name "${cluster}", the name the command above installs the SSH entry under. An entry kept under another name is reached with kubectl workspace open.`,
-    vscodeUrl: 'https://code.visualstudio.com/',
-    remoteSshUrl: 'https://marketplace.visualstudio.com/items?itemName=ms-vscode-remote.remote-ssh',
     releasesUrl: 'https://github.com/jupyter-infra/kubectl-workspace/releases',
   },
 

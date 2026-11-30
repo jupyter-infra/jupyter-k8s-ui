@@ -224,7 +224,11 @@ describe('WorkspaceCard navigation', () => {
   });
 });
 
-describe('WorkspaceCard SSH access', () => {
+describe('WorkspaceCard open controls', () => {
+  const VSCODE = 'vscode://vscode-remote/ssh-remote+test-ws.default.eks-demo.jk8s/home/jovyan?windowId=_blank';
+  const CURSOR = 'cursor://vscode-remote/ssh-remote+test-ws.default.eks-demo.jk8s/home/jovyan?windowId=_blank';
+  const KIRO = 'kiro://vscode-remote/ssh-remote+test-ws.default.eks-demo.jk8s/home/jovyan?windowId=_blank';
+
   const sshWorkspace = (overrides: Parameters<typeof makeWorkspace>[0] = {}) =>
     makeWorkspace({
       owner: 'alice',
@@ -235,69 +239,151 @@ describe('WorkspaceCard SSH access', () => {
       },
       ...overrides,
     });
+  const vscodeWorkspace = (overrides: Parameters<typeof makeWorkspace>[0] = {}) => sshWorkspace({ spec: { appType: 'vscode' }, ...overrides });
 
-  test('a Running workspace listing ssh-over-websocket gets the VS Code link to its alias and the SSH copy button', async () => {
-    await renderCard(sshWorkspace());
-    const link = await screen.findByRole('link', { name: /open in vs code/i });
-    expect(link.getAttribute('href')).toBe('vscode://vscode-remote/ssh-remote+test-ws.default.eks-demo.jk8s/home/jovyan?windowId=_blank');
-    expect(screen.getByRole('button', { name: /copy ssh command/i })).toBeDefined();
-    expect(screen.getByRole('button', { name: /^open$/i })).toBeDefined();
-  });
+  async function openMenu() {
+    const arrow = await screen.findByRole('button', { name: /more ways to open/i });
+    expect(arrow.getAttribute('aria-haspopup')).toBe('menu');
+    await act(async () => {
+      fireEvent.click(arrow);
+    });
+    return arrow;
+  }
+  const menuItemHrefs = () => screen.getAllByRole('menuitem').map((item) => [item.textContent, item.getAttribute('href')]);
 
-  test('a VS Code workspace has Open in VS Code as its only open action, no web Open button', async () => {
-    await renderCard(sshWorkspace({ spec: { appType: 'vscode' } }));
-    expect(await screen.findByRole('link', { name: /open in vs code/i })).toBeDefined();
-    expect(screen.queryByRole('button', { name: /^open$/i })).toBeNull();
-  });
-
-  test('a status without connectionTypes keeps the browser Open button only and asks nothing of the server', async () => {
+  beforeEach(() => {
+    localStorage.clear();
     getClusterAccess.mockClear();
+  });
+
+  test('a browser app with the SSH route: Open is primary, the menu lists the three editors, the copy and the setup entries', async () => {
+    await renderCard(sshWorkspace());
+    expect(screen.getByRole('button', { name: /^open$/i })).toBeDefined();
+    expect(screen.queryByRole('link', { name: /open in/i })).toBeNull();
+    await openMenu();
+    expect(menuItemHrefs()).toEqual([
+      ['Open in VS Code', VSCODE],
+      ['Open in Cursor', CURSOR],
+      ['Open in Kiro', KIRO],
+      ['Copy SSH command', null],
+      ['Set up remote access…', null],
+    ]);
+  });
+
+  test('an app without a browser UI: Open in VS Code is the primary link, the menu lists the other editors, no web Open', async () => {
+    await renderCard(vscodeWorkspace());
+    const primary = await screen.findByRole('link', { name: 'Open in VS Code' });
+    expect(primary.getAttribute('href')).toBe(VSCODE);
+    expect(screen.queryByRole('button', { name: /^open$/i })).toBeNull();
+    await openMenu();
+    expect(menuItemHrefs().map(([label]) => label)).toEqual(['Open in Cursor', 'Open in Kiro', 'Copy SSH command', 'Set up remote access…']);
+  });
+
+  test('the editor the viewer last opened with is the primary on this browser, the others follow', async () => {
+    localStorage.setItem('remote-editor:eks-demo', 'cursor');
+    await renderCard(vscodeWorkspace());
+    expect((await screen.findByRole('link', { name: 'Open in Cursor' })).getAttribute('href')).toBe(CURSOR);
+    await openMenu();
+    expect(menuItemHrefs().map(([label]) => label)).toEqual(['Open in VS Code', 'Open in Kiro', 'Copy SSH command', 'Set up remote access…']);
+  });
+
+  test('a stored editor this build does not know leaves VS Code primary', async () => {
+    localStorage.setItem('remote-editor:eks-demo', 'zed');
+    await renderCard(vscodeWorkspace());
+    expect(await screen.findByRole('link', { name: 'Open in VS Code' })).toBeDefined();
+  });
+
+  test('opening with Kiro from the menu makes it the primary and opens the dialog named after it, with its download link first', async () => {
+    await renderCard(vscodeWorkspace());
+    await openMenu();
+    await act(async () => {
+      fireEvent.click(screen.getByRole('menuitem', { name: 'Open in Kiro' }));
+    });
+    expect(localStorage.getItem('remote-editor:eks-demo')).toBe('kiro');
+    const dialog = screen.getByRole('dialog');
+    expect(within(dialog).getByRole('heading', { name: 'Open in Kiro' })).toBeDefined();
+    const links = within(dialog)
+      .getAllByRole('link')
+      .map((link) => [link.textContent, link.getAttribute('href')]);
+    expect(links.slice(0, 4)).toEqual([
+      ['Kiro', 'https://kiro.dev/'],
+      ['VS Code', 'https://code.visualstudio.com/'],
+      ['Remote - SSH extension', 'https://marketplace.visualstudio.com/items?itemName=ms-vscode-remote.remote-ssh'],
+      ['Cursor', 'https://cursor.com/'],
+    ]);
+    expect(within(dialog).getByRole('link', { name: 'Open in Kiro' }).getAttribute('href')).toBe(KIRO);
+    expect(within(dialog).getByText('kubectl workspace ssh-config --write --context eks-demo --cluster-name eks-demo')).toBeDefined();
+    expect(within(dialog).getByText('ssh test-ws.default.eks-demo.jk8s')).toBeDefined();
+    expect(within(dialog).getByText('kubectl workspace open test-ws -n default')).toBeDefined();
+    expect(screen.getByRole('link', { name: 'Open in Kiro' })).toBeDefined();
+  });
+
+  test('the setup entry opens the dialog under its own title, with VS Code as the editor to open with', async () => {
+    await renderCard(sshWorkspace());
+    await openMenu();
+    await act(async () => {
+      fireEvent.click(screen.getByRole('menuitem', { name: 'Set up remote access…' }));
+    });
+    const dialog = screen.getByRole('dialog');
+    expect(within(dialog).getByRole('heading', { name: 'Set up remote access' })).toBeDefined();
+    expect(within(dialog).getByRole('link', { name: 'Open in VS Code' }).getAttribute('href')).toBe(VSCODE);
+  });
+
+  test('a status without connectionTypes keeps the browser Open alone, no arrow, and asks nothing of the server', async () => {
     await renderCard(makeWorkspace({ owner: 'alice' }));
     expect(screen.getByRole('button', { name: /^open$/i })).toBeDefined();
-    expect(screen.queryByRole('link', { name: /open in vs code/i })).toBeNull();
-    expect(screen.queryByRole('button', { name: /copy ssh command/i })).toBeNull();
+    expect(screen.queryByRole('button', { name: /more ways to open/i })).toBeNull();
+    expect(screen.queryByRole('link', { name: /open in/i })).toBeNull();
     expect(getClusterAccess).not.toHaveBeenCalled();
   });
 
-  test('the SSH copy button puts the ssh command for the alias on the clipboard and announces it', async () => {
+  test.each([
+    ["another owner's private workspace", vscodeWorkspace({ owner: 'bob', spec: { appType: 'vscode', accessType: 'OwnerOnly' } })],
+    [
+      'a stopped workspace',
+      vscodeWorkspace({
+        spec: { appType: 'vscode', desiredStatus: 'Stopped' },
+        status: { conditions: [{ type: 'Stopped', status: 'True', reason: 'Stopped', message: '' }] },
+      }),
+    ],
+  ])('%s offers no way in', async (_label, ws) => {
+    await renderCard(ws);
+    expect(screen.getByRole('button', { name: /details/i })).toBeDefined();
+    expect(screen.queryByRole('button', { name: /^open$/i })).toBeNull();
+    expect(screen.queryByRole('link', { name: /open in/i })).toBeNull();
+    expect(screen.queryByRole('button', { name: /more ways to open/i })).toBeNull();
+  });
+
+  test('Copy SSH command puts the ssh command for the alias on the clipboard and announces it', async () => {
     await navigator.clipboard.writeText('');
     await renderCard(sshWorkspace({ metadata: { namespace: 'team-b' } }));
-    const button = await screen.findByRole('button', { name: /copy ssh command/i });
+    await openMenu();
     await act(async () => {
-      fireEvent.click(button);
+      fireEvent.click(screen.getByRole('menuitem', { name: 'Copy SSH command' }));
     });
     expect(await navigator.clipboard.readText()).toBe('ssh test-ws.team-b.eks-demo.jk8s');
     expect(screen.getByRole('status').textContent).toBe('Copied!');
-    expect(screen.getByRole('button', { name: /copy ssh command/i })).toBeDefined();
   });
 
   test('a copy the clipboard refuses is announced as failed', async () => {
     const writeText = spyOn(navigator.clipboard, 'writeText').mockRejectedValueOnce(new DOMException('denied', 'NotAllowedError'));
     await renderCard(sshWorkspace());
-    const button = await screen.findByRole('button', { name: /copy ssh command/i });
+    await openMenu();
     await act(async () => {
-      fireEvent.click(button);
+      fireEvent.click(screen.getByRole('menuitem', { name: 'Copy SSH command' }));
     });
     expect(screen.getByRole('status').textContent).toBe('Copy failed');
     writeText.mockRestore();
   });
 
-  test('clicking Open in VS Code opens the setup dialog whose commands carry the context, the alias and the workspace', async () => {
-    await navigator.clipboard.writeText('');
-    await renderCard(sshWorkspace({ metadata: { namespace: 'team-b' } }));
-    const link = await screen.findByRole('link', { name: /open in vs code/i });
+  test('Escape closes the menu', async () => {
+    await renderCard(sshWorkspace());
+    const arrow = await openMenu();
+    expect(arrow.getAttribute('aria-expanded')).toBe('true');
     await act(async () => {
-      fireEvent.click(link);
+      fireEvent.keyDown(screen.getByRole('menu'), { key: 'Escape' });
     });
-    const dialog = screen.getByRole('dialog');
-    expect(within(dialog).getByText('kubectl workspace ssh-config --write --context eks-demo --cluster-name eks-demo')).toBeDefined();
-    expect(within(dialog).getByText('ssh test-ws.team-b.eks-demo.jk8s')).toBeDefined();
-    expect(within(dialog).getByText('kubectl workspace open test-ws -n team-b')).toBeDefined();
-    expect(within(dialog).getByRole('link', { name: 'Open in VS Code' }).getAttribute('href')).toBe(link.getAttribute('href'));
-
-    await act(async () => {
-      fireEvent.click(within(dialog).getByRole('button', { name: 'Copy kubectl workspace open test-ws -n team-b' }));
-    });
-    expect(await navigator.clipboard.readText()).toBe('kubectl workspace open test-ws -n team-b');
+    await waitFor(() => expect(screen.queryByRole('menuitem', { name: 'Open in Cursor' })).toBeNull());
+    expect(screen.getByRole('button', { name: /more ways to open/i }).getAttribute('aria-expanded')).toBe('false');
   });
 });

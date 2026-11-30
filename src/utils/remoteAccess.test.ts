@@ -1,6 +1,16 @@
 import { describe, expect, test } from 'bun:test';
 import { makeWorkspace } from '../test-utils';
-import { isAliasLabel, kubectlOpenCommand, remoteAccessState, sshAlias, sshCommand, sshConfigCommand, vscodeRemoteLink } from './remoteAccess';
+import {
+  editorOrder,
+  editorRemoteLink,
+  isAliasLabel,
+  kubectlOpenCommand,
+  openActions,
+  remoteAccessState,
+  sshAlias,
+  sshCommand,
+  sshConfigCommand,
+} from './remoteAccess';
 
 const available = [{ type: 'Available', status: 'True', reason: 'Ready', message: '' }];
 const progressing = [{ type: 'Progressing', status: 'True', reason: 'PullingImage', message: '' }];
@@ -78,13 +88,51 @@ describe('alias and commands', () => {
     expect(sshAlias(workspace, 'eks-demo')).toBe('my.ws.team-b.eks-demo.jk8s');
   });
 
-  test("the link is VS Code's Remote-SSH link to the home folder in a new window", () => {
-    expect(vscodeRemoteLink('my.ws.team-b.eks-demo.jk8s')).toBe('vscode://vscode-remote/ssh-remote+my.ws.team-b.eks-demo.jk8s/home/jovyan?windowId=_blank');
+  // The three links differ only in the scheme, as `kubectl workspace open --editor` builds them.
+  test.each([
+    ['vscode', 'vscode://vscode-remote/ssh-remote+my.ws.team-b.eks-demo.jk8s/home/jovyan?windowId=_blank'],
+    ['cursor', 'cursor://vscode-remote/ssh-remote+my.ws.team-b.eks-demo.jk8s/home/jovyan?windowId=_blank'],
+    ['kiro', 'kiro://vscode-remote/ssh-remote+my.ws.team-b.eks-demo.jk8s/home/jovyan?windowId=_blank'],
+  ] as const)("%s's Remote-SSH link to the home folder in a new window", (editor, link) => {
+    expect(editorRemoteLink(editor, 'my.ws.team-b.eks-demo.jk8s')).toBe(link);
   });
 
   test('the commands name the alias, the context and the workspace with its namespace', () => {
     expect(sshCommand('my.ws.team-b.eks-demo.jk8s')).toBe('ssh my.ws.team-b.eks-demo.jk8s');
     expect(sshConfigCommand('eks-demo')).toBe('kubectl workspace ssh-config --write --context eks-demo --cluster-name eks-demo');
     expect(kubectlOpenCommand(workspace)).toBe('kubectl workspace open my.ws -n team-b');
+  });
+});
+
+describe('editorOrder', () => {
+  test.each([
+    ['no choice yet', undefined, ['vscode', 'cursor', 'kiro']],
+    ['nothing stored', null, ['vscode', 'cursor', 'kiro']],
+    ['Cursor chosen last', 'cursor', ['cursor', 'vscode', 'kiro']],
+    ['Kiro chosen last', 'kiro', ['kiro', 'vscode', 'cursor']],
+    // A value this build does not know, from an older or newer build, falls back to the default order.
+    ['a stored value naming no known editor', 'zed', ['vscode', 'cursor', 'kiro']],
+  ])('%s -> %p', (_label, preferred, expected) => {
+    expect(editorOrder(preferred)).toEqual(expected);
+  });
+});
+
+describe('openActions', () => {
+  const editors = editorOrder('cursor');
+
+  test('a browser app with the SSH route: the browser is primary, every editor is in the menu in order', () => {
+    expect(openActions({ browser: true, ssh: true, editors })).toEqual({ primary: { kind: 'browser' }, editors: ['cursor', 'vscode', 'kiro'] });
+  });
+
+  test('an app without a browser UI: the first editor is primary, the other two are in the menu', () => {
+    expect(openActions({ browser: false, ssh: true, editors })).toEqual({ primary: { kind: 'editor', editor: 'cursor' }, editors: ['vscode', 'kiro'] });
+  });
+
+  test('a browser app without the SSH route: the browser alone, no menu', () => {
+    expect(openActions({ browser: true, ssh: false, editors })).toEqual({ primary: { kind: 'browser' }, editors: [] });
+  });
+
+  test('no way in: nothing', () => {
+    expect(openActions({ browser: false, ssh: false, editors })).toEqual({ primary: undefined, editors: [] });
   });
 });

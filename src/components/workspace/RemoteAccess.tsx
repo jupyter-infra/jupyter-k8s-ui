@@ -1,80 +1,34 @@
-import { useState } from 'react';
 import { Button, Dialog, DialogActions, DialogContent, DialogTitle, Link, Stack, Typography } from '@mui/material';
-import type { ButtonProps } from '@mui/material';
 import type { Workspace } from '../../types';
-import { strings } from '../../constants';
+import { strings, EDITOR_INFO } from '../../constants';
+import type { Editor } from '../../constants';
 import { useRemoteAccess } from '../../api';
-import { kubectlOpenCommand, sshAlias, sshCommand, sshConfigCommand, vscodeRemoteLink } from '../../utils';
+import { editorOrder, editorRemoteLink, kubectlOpenCommand, sshAlias, sshCommand, sshConfigCommand } from '../../utils';
 import type { RemoteAccessState } from '../../utils';
 import { NamespacedLink } from '../ui/NamespacedLink';
-import { CopyButton, CopyIconButton } from '../ui/CopyButton';
-import VSCodeLogo from '../../assets/logos/vscode.svg?react';
+import { CopyIconButton } from '../ui/CopyButton';
 import styles from './RemoteAccess.module.css';
 
-interface RemoteAccessProps {
-  workspace: Workspace;
-  // The label of the user's SSH entry, the cluster name the Kubectl Access page is configured with.
-  clusterName: string;
-}
-
-type ButtonStyle = Pick<ButtonProps, 'size' | 'variant'>;
-
-// The link is an anchor: the browser hands the vscode: scheme to the desktop app itself, and the link can be
-// copied. The dialog opens alongside, because a page cannot tell whether the setup it describes is done.
-export function OpenInVSCodeButton({ workspace, clusterName, size, variant }: RemoteAccessProps & ButtonStyle) {
-  const [dialogOpen, setDialogOpen] = useState(false);
-  return (
-    <>
-      <Button
-        component="a"
-        href={vscodeRemoteLink(sshAlias(workspace, clusterName))}
-        onClick={() => setDialogOpen(true)}
-        size={size}
-        variant={variant}
-        color="primary"
-        startIcon={<VSCodeLogo width={18} height={18} aria-hidden="true" focusable="false" />}
-      >
-        {strings.vscode.open}
-      </Button>
-      <SetupDialog open={dialogOpen} onClose={() => setDialogOpen(false)} workspace={workspace} clusterName={clusterName} />
-    </>
-  );
-}
-
-export function CopySshCommandButton({ workspace, clusterName, iconOnly = false, size, variant }: RemoteAccessProps & ButtonStyle & { iconOnly?: boolean }) {
-  const text = sshCommand(sshAlias(workspace, clusterName));
-  return iconOnly ? (
-    <CopyIconButton text={text} label={strings.vscode.copySsh} />
-  ) : (
-    <CopyButton text={text} label={strings.vscode.copySsh} size={size} variant={variant} />
-  );
-}
-
 const REMOTE_ACCESS_TEXT: Record<Exclude<RemoteAccessState, 'ssh'>, string> = {
-  pending: strings.vscode.remoteAccessPending,
-  ownerOnly: strings.vscode.remoteAccessOwnerOnly,
-  platform: strings.vscode.remoteAccessPlatform,
-  none: strings.vscode.remoteAccessDisabled,
+  pending: strings.remote.remoteAccessPending,
+  ownerOnly: strings.remote.remoteAccessOwnerOnly,
+  platform: strings.remote.remoteAccessPlatform,
+  none: strings.remote.remoteAccessDisabled,
 };
 
-// The detail page's Remote access value: the controls when the viewer may connect over SSH, otherwise the reason
-// there is no button. Without an alias label the plugin command stands in for the link, since the page cannot
-// build the alias. While the viewer's identity or the cluster access answer is still on its way the row stays
-// empty rather than painting a reason or the command and swapping it for the controls.
+// The detail page's Remote access value: the SSH command when the viewer may connect over SSH, otherwise the reason
+// there is no way in. Without an alias label the plugin command stands in, since the page cannot build the alias.
+// While the viewer's identity or the cluster access answer is still on its way the row stays empty rather than
+// painting a reason or the plugin command and swapping it afterwards.
 export function RemoteAccessValue({ workspace }: { workspace: Workspace }) {
   const { state, clusterName, isLoading } = useRemoteAccess(workspace);
   if (isLoading) return null;
   if (state !== 'ssh') return <>{REMOTE_ACCESS_TEXT[state]}</>;
   if (clusterName === undefined) return <CommandBlock command={kubectlOpenCommand(workspace)} />;
-  return (
-    <Stack direction="row" alignItems="center" justifyContent="flex-end" gap={0.5} flexWrap="wrap">
-      <OpenInVSCodeButton workspace={workspace} clusterName={clusterName} size="small" variant="outlined" />
-      <CopySshCommandButton workspace={workspace} clusterName={clusterName} iconOnly />
-    </Stack>
-  );
+  return <CommandBlock command={sshCommand(sshAlias(workspace, clusterName))} />;
 }
 
-function CommandBlock({ command }: { command: string }) {
+export function CommandBlock({ command }: { command: string }) {
   return (
     <Stack direction="row" alignItems="center" gap={1} className={styles.command}>
       <code className={styles.code}>{command}</code>
@@ -83,76 +37,110 @@ function CommandBlock({ command }: { command: string }) {
   );
 }
 
-function SetupDialog({ open, onClose, workspace, clusterName }: RemoteAccessProps & { open: boolean; onClose: () => void }) {
+interface SetupDialogProps {
+  open: boolean;
+  onClose: () => void;
+  workspace: Workspace;
+  // The label of the viewer's SSH entry, the cluster name the Kubectl Access page is configured with.
+  clusterName: string;
+  // The editor the viewer clicked; undefined when the dialog was opened from the setup entry of the menu.
+  editor: Editor | undefined;
+  onOpenEditor: (editor: Editor) => void;
+}
+
+// The setup steps a page cannot check: the editor, kubectl, the plugin, the SSH entry. The editor the viewer
+// clicked comes first in the editor list and names the title and the final button.
+export function SetupDialog({ open, onClose, workspace, clusterName, editor, onOpenEditor }: SetupDialogProps) {
   const alias = sshAlias(workspace, clusterName);
+  const editors = editorOrder(editor);
+  const target = editor ?? editors[0];
+  const targetName = EDITOR_INFO[target].name;
   return (
     <Dialog open={open} onClose={onClose} maxWidth="sm" fullWidth>
-      <DialogTitle>{strings.vscode.open}</DialogTitle>
+      <DialogTitle>{editor ? strings.remote.openIn(targetName) : strings.remote.setupTitle}</DialogTitle>
       <DialogContent>
         <Typography variant="body2" sx={{ mb: 2 }}>
-          {strings.vscode.dialogIntro}
+          {editor ? strings.remote.dialogIntro(targetName) : strings.remote.setupIntro}
         </Typography>
         <ol className={styles.steps}>
           <li>
             <Typography variant="body2">
-              {strings.vscode.stepEditorBefore}{' '}
-              <Link href={strings.vscode.vscodeUrl} target="_blank" rel="noopener">
-                {strings.vscode.stepEditorLink}
-              </Link>{' '}
-              {strings.vscode.stepEditorMid}{' '}
-              <Link href={strings.vscode.remoteSshUrl} target="_blank" rel="noopener">
-                {strings.vscode.stepExtensionLink}
-              </Link>
-              .
+              {strings.remote.stepEditorBefore}{' '}
+              {editors.map((id, index) => (
+                <EditorMention key={id} editor={id} position={index === 0 ? 'first' : index === editors.length - 1 ? 'last' : 'middle'} />
+              ))}
             </Typography>
           </li>
           <li>
             <Typography variant="body2">
-              {strings.vscode.stepKubectlBefore}{' '}
+              {strings.remote.stepKubectlBefore}{' '}
               <Link component={NamespacedLink} to="/kubectl">
-                {strings.vscode.stepKubectlLink}
+                {strings.remote.stepKubectlLink}
               </Link>
               .
             </Typography>
           </li>
           <li>
             <Typography variant="body2">
-              {strings.vscode.stepPluginBefore}{' '}
-              <Link href={strings.vscode.releasesUrl} target="_blank" rel="noopener">
-                {strings.vscode.stepPluginLink}
+              {strings.remote.stepPluginBefore}{' '}
+              <Link href={strings.remote.releasesUrl} target="_blank" rel="noopener">
+                {strings.remote.stepPluginLink}
               </Link>
-              {strings.vscode.stepPluginAfter}
+              {strings.remote.stepPluginAfter}
             </Typography>
           </li>
           <li>
             <Typography variant="body2" sx={{ mb: 0.75 }}>
-              {strings.vscode.stepSshConfig}
+              {strings.remote.stepSshConfig}
             </Typography>
             <CommandBlock command={sshConfigCommand(clusterName)} />
           </li>
           <li>
             <Typography variant="body2" sx={{ mb: 0.75 }}>
-              {strings.vscode.stepConnect}
+              {strings.remote.stepConnect(targetName)}
             </Typography>
             <CommandBlock command={sshCommand(alias)} />
             <Typography variant="body2" sx={{ mt: 1.5, mb: 0.75 }}>
-              {strings.vscode.stepOpenCommand}
+              {strings.remote.stepOpenCommand}
             </Typography>
             <CommandBlock command={kubectlOpenCommand(workspace)} />
           </li>
         </ol>
         <Typography variant="caption" color="text.secondary" component="p" sx={{ mt: 2 }}>
-          {strings.vscode.aliasNote(clusterName)}
+          {strings.remote.aliasNote(clusterName)}
         </Typography>
       </DialogContent>
       <DialogActions sx={{ px: 3, pb: 2 }}>
         <Button onClick={onClose} variant="outlined">
           {strings.common.close}
         </Button>
-        <Button component="a" href={vscodeRemoteLink(alias)} variant="contained">
-          {strings.vscode.open}
+        <Button component="a" href={editorRemoteLink(target, alias)} onClick={() => onOpenEditor(target)} variant="contained">
+          {strings.remote.openIn(targetName)}
         </Button>
       </DialogActions>
     </Dialog>
+  );
+}
+
+// One editor in the install sentence: its download link, its Remote - SSH extension link when it installs that
+// separately, and the separator its position calls for ("VS Code and its Remote - SSH extension, Cursor, or Kiro.").
+function EditorMention({ editor, position }: { editor: Editor; position: 'first' | 'middle' | 'last' }) {
+  const info = EDITOR_INFO[editor];
+  return (
+    <>
+      {position === 'last' && `${strings.remote.stepEditorLast} `}
+      <Link href={info.downloadUrl} target="_blank" rel="noopener">
+        {info.name}
+      </Link>
+      {info.extensionUrl && (
+        <>
+          {` ${strings.remote.stepEditorExtension} `}
+          <Link href={info.extensionUrl} target="_blank" rel="noopener">
+            {strings.remote.stepExtensionLink}
+          </Link>
+        </>
+      )}
+      {position === 'last' ? '.' : ', '}
+    </>
   );
 }

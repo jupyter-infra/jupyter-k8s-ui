@@ -1,9 +1,9 @@
 import { Card, CardContent, Typography, IconButton, Chip, Button, Menu, MenuItem, ListItemIcon, Stack, Box, Divider } from '@mui/material';
-import { PlayArrow, Stop, OpenInNew, MoreVert, Delete, Circle, Speed, Memory, DeveloperBoard, Storage, Info, Edit } from '@mui/icons-material';
+import { PlayArrow, Stop, MoreVert, Delete, Circle, Speed, Memory, DeveloperBoard, Storage, Info, Edit } from '@mui/icons-material';
 import { useState } from 'react';
 import { useNamespacedNavigate } from '../../hooks';
 import type { Workspace } from '../../types';
-import { useStartWorkspace, useStopWorkspace, useDeleteWorkspace, useSshClusterName } from '../../api';
+import { useStartWorkspace, useStopWorkspace, useDeleteWorkspace } from '../../api';
 import { useAuth } from '../../context';
 import { ConfirmDialog } from '../ui/ConfirmDialog';
 import {
@@ -18,7 +18,7 @@ import {
   formatMemoryGiB,
 } from '../../utils';
 import { getAppTypeLogo, hasBrowserUI } from '../icons/appTypeLogo';
-import { OpenInVSCodeButton, CopySshCommandButton } from './RemoteAccess';
+import { OpenSplitButton } from './OpenSplitButton';
 import { strings, ACCELERATOR_LABELS } from '../../constants';
 import styles from './WorkspaceCard.module.css';
 
@@ -49,7 +49,6 @@ export function WorkspaceCard({ workspace }: WorkspaceCardProps) {
   const ownerMatch = checkIsOwner(owner, user?.k8sUser);
 
   const canOpen = workspaceStatus === 'Running' && accessURL && isOwnerOrPublic(workspace, user?.k8sUser) && hasBrowserUI(spec.appType);
-  const sshClusterName = useSshClusterName(workspace);
   const isRunning = spec.desiredStatus === 'Running';
 
   const handleOpen = () => {
@@ -152,17 +151,14 @@ export function WorkspaceCard({ workspace }: WorkspaceCardProps) {
           <Button size="small" startIcon={<Info fontSize="small" />} onClick={handleViewDetails} color="secondary">
             {strings.workspace.details}
           </Button>
-          {canOpen && (
-            <Button size="small" startIcon={<OpenInNew fontSize="small" />} onClick={handleOpen} color="primary">
-              {strings.workspace.open}
-            </Button>
-          )}
-          {sshClusterName && (
-            <>
-              <OpenInVSCodeButton workspace={workspace} clusterName={sshClusterName} size="small" />
-              <CopySshCommandButton workspace={workspace} clusterName={sshClusterName} iconOnly />
-            </>
-          )}
+          <OpenSplitButton
+            workspace={workspace}
+            browser={Boolean(canOpen)}
+            onOpenBrowser={handleOpen}
+            browserLabel={strings.workspace.open}
+            size="small"
+            variant="text"
+          />
           {canEdit && (
             <Button size="small" startIcon={<Edit fontSize="small" />} onClick={handleEdit} color="secondary">
               {strings.workspace.edit}

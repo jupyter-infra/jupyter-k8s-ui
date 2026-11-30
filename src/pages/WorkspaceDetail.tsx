@@ -2,21 +2,7 @@ import { useParams } from 'react-router-dom';
 import { useNamespacedNavigate } from '../hooks';
 import { NamespacedLink } from '../components';
 import { Typography, Button, Chip, CircularProgress, Box, Stack, Paper, Tooltip } from '@mui/material';
-import {
-  ArrowBack,
-  PlayArrow,
-  Stop,
-  OpenInNew,
-  Edit,
-  Speed,
-  Memory,
-  DeveloperBoard,
-  Storage,
-  CheckCircle,
-  Error as ErrorIcon,
-  Schedule,
-  Info,
-} from '@mui/icons-material';
+import { ArrowBack, PlayArrow, Stop, Edit, Speed, Memory, DeveloperBoard, Storage, CheckCircle, Error as ErrorIcon, Schedule, Info } from '@mui/icons-material';
 import { useWorkspace, useStartWorkspace, useStopWorkspace } from '../api';
 import { useAuth } from '../context';
 import {
@@ -31,6 +17,7 @@ import {
   formatMemoryGiB,
 } from '../utils';
 import { RemoteAccessValue } from '../components/workspace/RemoteAccess';
+import { OpenSplitButton } from '../components/workspace/OpenSplitButton';
 import { hasBrowserUI } from '../components/icons/appTypeLogo';
 import type { WorkspaceCondition } from '../types';
 import { strings, ACCELERATOR_LABELS } from '../constants';
@@ -159,11 +146,13 @@ export function WorkspaceDetail() {
                 {strings.workspace.start}
               </Button>
             ))}
-          {canOpen && (
-            <Button variant="contained" startIcon={<OpenInNew />} onClick={handleOpen}>
-              {strings.workspace.openWorkspace}
-            </Button>
-          )}
+          <OpenSplitButton
+            workspace={workspace}
+            browser={Boolean(canOpen)}
+            onOpenBrowser={handleOpen}
+            browserLabel={strings.workspace.openWorkspace}
+            variant="contained"
+          />
         </Stack>
       </Stack>
 
@@ -205,7 +194,7 @@ export function WorkspaceDetail() {
               />
               <InfoRow label="Template" value={<Chip size="small" label={workspace.spec.templateRef?.name ?? 'none'} variant="outlined" />} />
               <InfoRow label="Access" value={<Chip size="small" label={workspace.spec.accessType === 'Public' ? 'Public' : 'Private'} variant="outlined" />} />
-              <InfoRow label={strings.vscode.remoteAccess} value={<RemoteAccessValue workspace={workspace} />} wide />
+              <InfoRow label={strings.remote.remoteAccess} value={<RemoteAccessValue workspace={workspace} />} wide />
               <InfoRow
                 label="Idle shutdown"
                 value={

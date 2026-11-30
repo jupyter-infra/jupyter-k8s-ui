@@ -22,10 +22,10 @@ function copyOutcome(state: CopyState) {
 // Both variants keep their label and show the outcome as icon and color; screen readers hear it from a live
 // region, since a renamed control is announced inconsistently and a user who tabs back would hear "Copied!"
 // with nothing it refers to.
-function CopyStatus({ outcome }: { outcome: ReturnType<typeof copyOutcome> }) {
+export function CopyStatus({ state }: { state: CopyState }) {
   return (
     <span role="status" className={styles.visuallyHidden}>
-      {outcome?.label}
+      {copyOutcome(state)?.label}
     </span>
   );
 }
@@ -40,7 +40,7 @@ export function CopyIconButton({ text, label }: CopyProps) {
           {outcome?.icon ?? <ContentCopy fontSize="small" />}
         </IconButton>
       </Tooltip>
-      <CopyStatus outcome={outcome} />
+      <CopyStatus state={state} />
     </>
   );
 }
@@ -59,7 +59,7 @@ export function CopyButton({ text, label, size, variant }: CopyProps & Pick<Butt
       >
         {label}
       </Button>
-      <CopyStatus outcome={outcome} />
+      <CopyStatus state={state} />
     </>
   );
 }
