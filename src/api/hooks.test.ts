@@ -12,7 +12,7 @@ import {
   useWorkspace,
   useWorkspaces,
   useClusterAccess,
-  useSshClusterName,
+  useRemoteAccess,
   isWorkspaceSettled,
   isWorkspaceTransitioning,
   markWorkspaceRequested,
@@ -646,7 +646,7 @@ describe('useClusterAccess', () => {
   });
 });
 
-describe('useSshClusterName', () => {
+describe('useRemoteAccess', () => {
   // A Running workspace of the viewer, with or without SSH among its connection types.
   function runningWorkspace(withSsh: boolean): Workspace {
     const workspace = ownedBy(makeWorkspace('ws', 'Running', [{ type: 'Available', status: 'True' }]), 'alice');
@@ -654,31 +654,35 @@ describe('useSshClusterName', () => {
     return workspace;
   }
 
-  test('a configured cluster name is the alias label', async () => {
+  test('a configured cluster name is the alias label of a workspace the viewer may reach over SSH', async () => {
     mockClusterAccess.mockClear();
     mockClusterAccess.mockResolvedValueOnce(makeClusterAccess({ clusterName: 'eks-demo' }));
-    const { result } = renderHook(() => useSshClusterName(runningWorkspace(true)), { wrapper: makeWrapper(new QueryClient()) });
-    await waitFor(() => expect(result.current).toBe('eks-demo'));
+    const { result } = renderHook(() => useRemoteAccess(runningWorkspace(true)), { wrapper: makeWrapper(new QueryClient()) });
+    await waitFor(() => expect(result.current.clusterName).toBe('eks-demo'));
+    expect(result.current.state).toBe('ssh');
+    expect(result.current.isLoading).toBe(false);
   });
 
   test.each([
     ['no cluster access configuration', () => mockClusterAccess.mockRejectedValueOnce(new ApiError('Cluster access configuration not available', 404))],
     ['a cluster name longer than a DNS label', () => mockClusterAccess.mockResolvedValueOnce(makeClusterAccess({ clusterName: 'c'.repeat(64) }))],
-  ])('%s leaves the controls hidden', async (_label, arrange) => {
+  ])('%s leaves no alias label', async (_label, arrange) => {
     arrange();
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-    const { result } = renderHook(() => useSshClusterName(runningWorkspace(true)), { wrapper: makeWrapper(client) });
+    const { result } = renderHook(() => useRemoteAccess(runningWorkspace(true)), { wrapper: makeWrapper(client) });
     await waitFor(() => expect(client.getQueryState(['cluster-access'])?.status).not.toBe('pending'));
-    expect(result.current).toBeUndefined();
+    expect(result.current.clusterName).toBeUndefined();
+    expect(result.current.state).toBe('ssh');
   });
 
   test('a workspace without SSH among its connection types asks nothing of the server', async () => {
     mockClusterAccess.mockClear();
-    const { result } = renderHook(() => useSshClusterName(runningWorkspace(false)), { wrapper: makeWrapper(new QueryClient()) });
+    const { result } = renderHook(() => useRemoteAccess(runningWorkspace(false)), { wrapper: makeWrapper(new QueryClient()) });
     await act(async () => {
       await new Promise((r) => setTimeout(r, 0));
     });
-    expect(result.current).toBeUndefined();
+    expect(result.current.state).toBe('none');
+    expect(result.current.clusterName).toBeUndefined();
     expect(mockClusterAccess).not.toHaveBeenCalled();
   });
 });

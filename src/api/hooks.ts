@@ -101,11 +101,6 @@ export function useRemoteAccess(workspace: Workspace): RemoteAccess {
   };
 }
 
-// The cluster name the card's SSH controls need; undefined hides them.
-export function useSshClusterName(workspace: Workspace): string | undefined {
-  return useRemoteAccess(workspace).clusterName;
-}
-
 // poll: false reads the list once for a page that shows no status, such as the create form.
 export function useWorkspaces({ poll = true }: { poll?: boolean } = {}) {
   const { activeNamespace } = useNamespace();
