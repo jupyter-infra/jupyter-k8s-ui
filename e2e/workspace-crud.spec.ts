@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { expectOnPath, waitForCardStatus, waitForCardGone } from './test-utils';
+import { expectOnPath, kubectlGet, waitForCardStatus, waitForCardGone } from './test-utils';
 
 // Unique prefix per test run to avoid collisions
 const RUN_ID = `e2e-${Date.now()}`;
@@ -142,9 +142,10 @@ test.describe('Workspace CRUD', () => {
     // Click Delete in the menu
     await page.getByRole('menuitem', { name: /delete/i }).click();
 
-    // Confirm dialog should appear, naming the storage the default template gave the workspace (1Gi).
+    // Confirm dialog should appear, naming the storage the workspace was created with.
     await expect(page.getByText(/are you sure you want to delete/i)).toBeVisible();
-    await expect(page.getByText(/its 1 GiB of storage is deleted with it/i)).toBeVisible();
+    const storage = kubectlGet(`workspace ${WS_NAME}`, '{.spec.storage.size}').replace(/Gi$/, ' GiB');
+    await expect(page.getByText(`Its ${storage} of storage is deleted with it.`)).toBeVisible();
     await page.getByRole('button', { name: /delete/i }).click();
 
     // Workspace should disappear from the list
