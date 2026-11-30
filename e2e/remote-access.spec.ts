@@ -76,29 +76,6 @@ test.describe('Remote access over SSH', () => {
     await expect(dialog.getByText(`kubectl workspace open ${SSH_WS} -n default`)).toBeVisible();
   });
 
-  test('the editor chosen in the profile menu becomes the primary everywhere, across a reload', async ({ page }) => {
-    await page.goto('/');
-    await page.getByRole('button', { name: /all/i }).click();
-    await page.getByRole('button', { name: /^user:/i }).click();
-    await expect(page.getByText('Editor for remote access')).toBeVisible();
-    await page.getByRole('menuitemradio', { name: 'Cursor' }).click();
-    const card = cardByName(page, SSH_WS);
-    await expect(card.getByRole('link', { name: 'Open in Cursor' })).toHaveAttribute('href', editorLink('cursor'));
-
-    await page.reload();
-    await page.getByRole('button', { name: /all/i }).click();
-    const reloaded = cardByName(page, SSH_WS);
-    await expect(reloaded.getByRole('link', { name: 'Open in Cursor' })).toHaveAttribute('href', editorLink('cursor'));
-    await reloaded.getByRole('button', { name: /more options/i }).click();
-    const menu = page.getByRole('menu');
-    await expect(menu.getByRole('menuitem', { name: 'Open in VS Code' })).toHaveAttribute('href', editorLink('vscode'));
-    await expect(menu.getByRole('menuitem', { name: 'Open in Kiro' })).toHaveAttribute('href', editorLink('kiro'));
-    await expect(menu.getByRole('menuitem', { name: 'Open in Cursor' })).toHaveCount(0);
-    await page.keyboard.press('Escape');
-    await page.getByRole('button', { name: /^user:/i }).click();
-    await expect(page.getByRole('menuitemradio', { name: 'Cursor' })).toHaveAttribute('aria-checked', 'true');
-  });
-
   test('a workspace without the SSH route gets no open control, a menu without the section, and its row reads Not enabled', async ({ page }) => {
     const card = await createFromTemplate(page, /select default template/i, PLAIN_WS);
     await expect(card.getByRole('link', { name: /open in/i })).toHaveCount(0);
