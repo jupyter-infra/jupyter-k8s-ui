@@ -1,4 +1,4 @@
-import { describe, test, expect, beforeEach } from 'bun:test';
+import { describe, test, expect, beforeEach, spyOn } from 'bun:test';
 import { renderHook, act } from '@testing-library/react';
 import { usePreferredEditor } from './usePreferredEditor';
 
@@ -27,9 +27,14 @@ describe('usePreferredEditor', () => {
   });
 
   test('without a cluster name nothing is stored', () => {
-    const { result } = renderHook(() => usePreferredEditor(undefined));
-    act(() => result.current[1]('cursor'));
-    expect(result.current[0]).toBeUndefined();
-    expect(localStorage.length).toBe(0);
+    const setItem = spyOn(localStorage, 'setItem');
+    try {
+      const { result } = renderHook(() => usePreferredEditor(undefined));
+      act(() => result.current[1]('cursor'));
+      expect(result.current[0]).toBeUndefined();
+      expect(setItem).not.toHaveBeenCalled();
+    } finally {
+      setItem.mockRestore();
+    }
   });
 });
