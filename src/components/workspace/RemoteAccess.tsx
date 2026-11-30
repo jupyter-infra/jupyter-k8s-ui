@@ -24,11 +24,11 @@ export function RemoteAccessOverlays({ workspace, actions }: { workspace: Worksp
     <>
       {actions.clusterName !== undefined && (
         <SetupDialog
-          open={actions.dialog !== null}
+          open={actions.dialog.open}
           onClose={actions.closeDialog}
           workspace={workspace}
           clusterName={actions.clusterName}
-          editor={actions.dialog?.editor}
+          editor={actions.dialog.editor}
         />
       )}
       <CopyStatus state={actions.copyState} />

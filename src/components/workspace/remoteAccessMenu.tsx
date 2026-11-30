@@ -19,8 +19,9 @@ export interface RemoteAccessActions {
   alias: string | undefined;
   // Every editor, in the order the controls offer them.
   editors: Editor[];
-  // The setup dialog: closed, or open for the editor the viewer clicked (undefined from the setup entry).
-  dialog: { editor: Editor | undefined } | null;
+  // The setup dialog, and the editor it was last opened for (undefined from the setup entry); the editor outlives
+  // the open flag so the dialog keeps its title through the closing transition.
+  dialog: { open: boolean; editor: Editor | undefined };
   openDialog: (editor?: Editor) => void;
   closeDialog: () => void;
   copySsh: () => void;
@@ -29,7 +30,7 @@ export interface RemoteAccessActions {
 
 export function useRemoteAccessActions(workspace: Workspace): RemoteAccessActions {
   const { state, clusterName, isLoading } = useRemoteAccess(workspace);
-  const [dialog, setDialog] = useState<{ editor: Editor | undefined } | null>(null);
+  const [dialog, setDialog] = useState<{ open: boolean; editor: Editor | undefined }>({ open: false, editor: undefined });
   const [copyState, copy] = useCopyToClipboard();
   const alias = clusterName === undefined ? undefined : sshAlias(workspace, clusterName);
   return {
@@ -39,8 +40,8 @@ export function useRemoteAccessActions(workspace: Workspace): RemoteAccessAction
     alias,
     editors: [...EDITORS],
     dialog,
-    openDialog: (editor) => setDialog({ editor }),
-    closeDialog: () => setDialog(null),
+    openDialog: (editor) => setDialog({ open: true, editor }),
+    closeDialog: () => setDialog((current) => ({ ...current, open: false })),
     copySsh: () => {
       if (alias !== undefined) void copy(sshCommand(alias));
     },
