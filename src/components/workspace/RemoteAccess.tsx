@@ -3,7 +3,9 @@ import { Button, Dialog, DialogActions, DialogContent, DialogTitle, Link, Stack,
 import type { ButtonProps } from '@mui/material';
 import type { Workspace } from '../../types';
 import { strings } from '../../constants';
-import { kubectlOpenCommand, sshAlias, sshCommand, sshConfigCommand, vscodeRemoteLink } from '../../utils';
+import { useAuth } from '../../context';
+import { kubectlOpenCommand, remoteAccessState, sshAlias, sshCommand, sshConfigCommand, vscodeRemoteLink } from '../../utils';
+import type { RemoteAccessState } from '../../utils';
 import { NamespacedLink } from '../ui/NamespacedLink';
 import { CopyButton, CopyIconButton } from '../ui/CopyButton';
 import VSCodeLogo from '../../assets/logos/vscode.svg?react';
@@ -45,6 +47,29 @@ export function CopySshCommandButton({ workspace, clusterName, iconOnly = false,
     <CopyIconButton text={text} label={strings.vscode.copySsh} />
   ) : (
     <CopyButton text={text} label={strings.vscode.copySsh} size={size} variant={variant} />
+  );
+}
+
+const REMOTE_ACCESS_TEXT: Record<Exclude<RemoteAccessState, 'ssh'>, string> = {
+  pending: strings.vscode.remoteAccessPending,
+  ownerOnly: strings.vscode.remoteAccessOwnerOnly,
+  platform: strings.vscode.remoteAccessPlatform,
+  none: strings.vscode.remoteAccessDisabled,
+};
+
+// The detail page's Remote access value: the controls when the viewer may connect over SSH, otherwise the reason
+// there is no button. Without an alias label the plugin command stands in for the link, since the page cannot
+// build the alias.
+export function RemoteAccessValue({ workspace, clusterName }: { workspace: Workspace; clusterName: string | undefined }) {
+  const { user } = useAuth();
+  const state = remoteAccessState(workspace, user?.k8sUser);
+  if (state !== 'ssh') return <>{REMOTE_ACCESS_TEXT[state]}</>;
+  if (clusterName === undefined) return <CommandBlock command={kubectlOpenCommand(workspace)} />;
+  return (
+    <Stack direction="row" alignItems="center" justifyContent="flex-end" gap={0.5} flexWrap="wrap">
+      <OpenInVSCodeButton workspace={workspace} clusterName={clusterName} size="small" variant="outlined" />
+      <CopySshCommandButton workspace={workspace} clusterName={clusterName} iconOnly />
+    </Stack>
   );
 }
 
@@ -99,13 +124,17 @@ function SetupDialog({ open, onClose, workspace, clusterName }: RemoteAccessProp
             </Typography>
           </li>
           <li>
-            <Typography variant="body2">{strings.vscode.stepSshConfig}</Typography>
+            <Typography variant="body2" sx={{ mb: 0.75 }}>
+              {strings.vscode.stepSshConfig}
+            </Typography>
             <CommandBlock command={sshConfigCommand(clusterName)} />
           </li>
           <li>
-            <Typography variant="body2">{strings.vscode.stepConnect}</Typography>
+            <Typography variant="body2" sx={{ mb: 0.75 }}>
+              {strings.vscode.stepConnect}
+            </Typography>
             <CommandBlock command={sshCommand(alias)} />
-            <Typography variant="body2" sx={{ mt: 1.5 }}>
+            <Typography variant="body2" sx={{ mt: 1.5, mb: 0.75 }}>
               {strings.vscode.stepOpenCommand}
             </Typography>
             <CommandBlock command={kubectlOpenCommand(workspace)} />

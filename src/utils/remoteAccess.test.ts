@@ -1,10 +1,50 @@
 import { describe, expect, test } from 'bun:test';
 import { makeWorkspace } from '../test-utils';
-import { canOpenOverSsh, isAliasLabel, kubectlOpenCommand, sshAlias, sshCommand, sshConfigCommand, vscodeRemoteLink } from './remoteAccess';
+import { canOpenOverSsh, isAliasLabel, kubectlOpenCommand, remoteAccessState, sshAlias, sshCommand, sshConfigCommand, vscodeRemoteLink } from './remoteAccess';
 
 const available = [{ type: 'Available', status: 'True', reason: 'Ready', message: '' }];
 const progressing = [{ type: 'Progressing', status: 'True', reason: 'PullingImage', message: '' }];
+const stopped = [{ type: 'Stopped', status: 'True', reason: 'Stopped', message: '' }];
 const withSsh = ['web-ui', 'ssh-over-websocket'];
+
+describe('remoteAccessState', () => {
+  test.each([
+    [
+      'the owner of a Running workspace that lists SSH',
+      makeWorkspace({ owner: 'alice', status: { accessURL: '', conditions: available, connectionTypes: withSsh } }),
+      'ssh',
+    ],
+    ['another viewer of a Public one', makeWorkspace({ owner: 'bob', status: { accessURL: '', conditions: available, connectionTypes: withSsh } }), 'ssh'],
+    [
+      'another viewer of an OwnerOnly one',
+      makeWorkspace({ owner: 'bob', spec: { accessType: 'OwnerOnly' }, status: { accessURL: '', conditions: available, connectionTypes: withSsh } }),
+      'ownerOnly',
+    ],
+    // SSH wins over an editor type: the link works and the editor type is reached through the same route.
+    [
+      'SSH listed next to an editor type',
+      makeWorkspace({ owner: 'alice', status: { accessURL: '', conditions: available, connectionTypes: ['ssh-over-websocket', 'vscode-remote'] } }),
+      'ssh',
+    ],
+    [
+      'an editor type without SSH, the plugin route',
+      makeWorkspace({ owner: 'alice', status: { accessURL: '', conditions: available, connectionTypes: ['web-ui', 'vscode-remote'] } }),
+      'platform',
+    ],
+    [
+      'a field that lists the browser only',
+      makeWorkspace({ owner: 'alice', status: { accessURL: '', conditions: available, connectionTypes: ['web-ui'] } }),
+      'none',
+    ],
+    // An operator from before the field writes none: the workspace has a browser route only.
+    ['a status without the field', makeWorkspace({ owner: 'alice', status: { accessURL: 'https://ws.example.com', conditions: available } }), 'none'],
+    // The operator clears the field outside Running, so nothing is known until then.
+    ['a workspace still starting', makeWorkspace({ owner: 'alice', status: { accessURL: '', conditions: progressing, connectionTypes: withSsh } }), 'pending'],
+    ['a stopped workspace', makeWorkspace({ owner: 'alice', spec: { desiredStatus: 'Stopped' }, status: { accessURL: '', conditions: stopped } }), 'pending'],
+  ])('%s -> %s', (_label, workspace, expected) => {
+    expect(remoteAccessState(workspace, 'alice')).toBe(expected);
+  });
+});
 
 describe('canOpenOverSsh', () => {
   test.each([

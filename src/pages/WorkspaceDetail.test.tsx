@@ -2,7 +2,10 @@ import { describe, test, expect, mock, beforeEach } from 'bun:test';
 import { render, screen, cleanup, act, fireEvent } from '@testing-library/react';
 import { Routes, Route } from 'react-router-dom';
 import { TestProviders, makeWorkspace, makeQueryClient, makeClusterAccess } from '../test-utils';
+import { ApiError } from '../api/auth-interceptor';
 import type { Workspace } from '../types';
+
+const getClusterAccess = mock(async () => makeClusterAccess());
 
 // Leaf-mock the API client, the pattern every suite here uses (see WorkspaceCard.test.tsx).
 let workspace: Workspace;
@@ -11,7 +14,7 @@ mock.module('../api/client', () => ({
     getWorkspace: mock(async () => workspace),
     startWorkspace: mock(async () => ({})),
     stopWorkspace: mock(async () => ({})),
-    getClusterAccess: mock(async () => makeClusterAccess()),
+    getClusterAccess,
   },
 }));
 
@@ -56,13 +59,68 @@ beforeEach(() => {
   cleanup();
 });
 
-describe('WorkspaceDetail SSH access', () => {
-  test('a Running workspace listing ssh-over-websocket gets Open in VS Code, Copy SSH command and Open workspace', async () => {
+describe('WorkspaceDetail remote access row', () => {
+  test('a Running workspace listing ssh-over-websocket gets Open in VS Code and Copy SSH command in the row, Open workspace in the header', async () => {
     await renderDetail(sshWorkspace());
     const link = await screen.findByRole('link', { name: /open in vs code/i });
     expect(link.getAttribute('href')).toBe('vscode://vscode-remote/ssh-remote+test-ws.team-b.eks-demo.jk8s/home/jovyan?windowId=_blank');
+    expect(screen.getAllByRole('link', { name: /open in vs code/i })).toHaveLength(1);
     expect(screen.getByRole('button', { name: /copy ssh command/i })).toBeDefined();
     expect(screen.getByRole('button', { name: /open workspace/i })).toBeDefined();
+    expect(screen.getByText('Remote access')).toBeDefined();
+  });
+
+  test('without the cluster access configuration the row carries the plugin command instead of the link', async () => {
+    getClusterAccess.mockRejectedValueOnce(new ApiError('Cluster access configuration not available', 404));
+    await renderDetail(sshWorkspace());
+    expect(await screen.findByText('kubectl workspace open test-ws -n team-b')).toBeDefined();
+    expect(screen.getByRole('button', { name: 'Copy kubectl workspace open test-ws -n team-b' })).toBeDefined();
+    expect(screen.queryByRole('link', { name: /open in vs code/i })).toBeNull();
+  });
+
+  test.each([
+    ['a status without the field', makeWorkspace({ owner: 'alice' }), 'Not enabled'],
+    [
+      'an editor type without the SSH route',
+      makeWorkspace({
+        owner: 'alice',
+        status: {
+          accessURL: 'https://ws.example.com',
+          conditions: [{ type: 'Available', status: 'True', reason: 'Ready', message: '' }],
+          connectionTypes: ['web-ui', 'vscode-remote'],
+        },
+      }),
+      "Through the platform's own tools",
+    ],
+    [
+      "another owner's private workspace",
+      makeWorkspace({
+        owner: 'bob',
+        spec: { accessType: 'OwnerOnly' },
+        status: {
+          accessURL: 'https://ws.example.com',
+          conditions: [{ type: 'Available', status: 'True', reason: 'Ready', message: '' }],
+          connectionTypes: ['web-ui', 'ssh-over-websocket'],
+        },
+      }),
+      'Available to the owner only',
+    ],
+    [
+      'a stopped workspace',
+      makeWorkspace({
+        owner: 'alice',
+        spec: { desiredStatus: 'Stopped' },
+        status: { conditions: [{ type: 'Stopped', status: 'True', reason: 'Stopped', message: '' }] },
+      }),
+      'Shown once the workspace is running',
+    ],
+  ])('%s reads "%s" and offers no SSH control', async (_label, ws, text) => {
+    getClusterAccess.mockClear();
+    await renderDetail(ws);
+    expect(await screen.findByText(text)).toBeDefined();
+    expect(screen.queryByRole('link', { name: /open in vs code/i })).toBeNull();
+    expect(screen.queryByRole('button', { name: /copy ssh command/i })).toBeNull();
+    expect(getClusterAccess).not.toHaveBeenCalled();
   });
 
   test('Copy SSH command puts the ssh command for the alias on the clipboard', async () => {
@@ -75,12 +133,5 @@ describe('WorkspaceDetail SSH access', () => {
     expect(await navigator.clipboard.readText()).toBe('ssh test-ws.team-b.eks-demo.jk8s');
     expect(screen.getByRole('status').textContent).toBe('Copied!');
     expect(screen.getByRole('button', { name: /copy ssh command/i })).toBeDefined();
-  });
-
-  test('a status without connectionTypes keeps Open workspace only', async () => {
-    await renderDetail(makeWorkspace({ owner: 'alice' }));
-    expect(await screen.findByRole('button', { name: /open workspace/i })).toBeDefined();
-    expect(screen.queryByRole('link', { name: /open in vs code/i })).toBeNull();
-    expect(screen.queryByRole('button', { name: /copy ssh command/i })).toBeNull();
   });
 });

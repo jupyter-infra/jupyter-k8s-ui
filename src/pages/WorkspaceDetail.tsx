@@ -30,7 +30,7 @@ import {
   formatCpuCores,
   formatMemoryGiB,
 } from '../utils';
-import { OpenInVSCodeButton, CopySshCommandButton } from '../components/workspace/RemoteAccess';
+import { RemoteAccessValue } from '../components/workspace/RemoteAccess';
 import type { WorkspaceCondition } from '../types';
 import { strings, ACCELERATOR_LABELS } from '../constants';
 import styles from './WorkspaceDetail.module.css';
@@ -158,12 +158,6 @@ export function WorkspaceDetail() {
                 {strings.workspace.start}
               </Button>
             ))}
-          {sshClusterName && (
-            <>
-              <OpenInVSCodeButton workspace={workspace} clusterName={sshClusterName} variant="outlined" />
-              <CopySshCommandButton workspace={workspace} clusterName={sshClusterName} variant="outlined" />
-            </>
-          )}
           {canOpen && (
             <Button variant="contained" startIcon={<OpenInNew />} onClick={handleOpen}>
               {strings.workspace.openWorkspace}
@@ -210,6 +204,7 @@ export function WorkspaceDetail() {
               />
               <InfoRow label="Template" value={<Chip size="small" label={workspace.spec.templateRef?.name ?? 'none'} variant="outlined" />} />
               <InfoRow label="Access" value={<Chip size="small" label={workspace.spec.accessType === 'Public' ? 'Public' : 'Private'} variant="outlined" />} />
+              <InfoRow label={strings.vscode.remoteAccess} value={<RemoteAccessValue workspace={workspace} clusterName={sshClusterName} />} />
               <InfoRow
                 label="Idle shutdown"
                 value={

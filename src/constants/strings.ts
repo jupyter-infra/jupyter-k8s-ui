@@ -246,6 +246,11 @@ export const strings = {
   vscode: {
     open: 'Open in VS Code',
     copySsh: 'Copy SSH command',
+    remoteAccess: 'Remote access',
+    remoteAccessPending: 'Shown once the workspace is running',
+    remoteAccessOwnerOnly: 'Available to the owner only',
+    remoteAccessPlatform: "Through the platform's own tools",
+    remoteAccessDisabled: 'Not enabled',
     dialogIntro:
       'VS Code opens this workspace over SSH through the kubectl-workspace plugin. If VS Code did not open, set up this machine once, then use Open in VS Code below.',
     stepEditorBefore: 'Install',
