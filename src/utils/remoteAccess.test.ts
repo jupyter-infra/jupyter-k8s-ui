@@ -5,6 +5,7 @@ import { isAliasLabel, kubectlOpenCommand, remoteAccessState, sshAlias, sshComma
 const available = [{ type: 'Available', status: 'True', reason: 'Ready', message: '' }];
 const progressing = [{ type: 'Progressing', status: 'True', reason: 'PullingImage', message: '' }];
 const stopped = [{ type: 'Stopped', status: 'True', reason: 'Stopped', message: '' }];
+const degraded = [{ type: 'Degraded', status: 'True', reason: 'AccessProbeThresholdExceeded', message: '' }];
 const withSsh = ['web-ui', 'ssh-over-websocket'];
 
 describe('remoteAccessState', () => {
@@ -47,6 +48,12 @@ describe('remoteAccessState', () => {
     // The operator clears the field outside Running, so nothing is known until then.
     ['a workspace still starting', makeWorkspace({ owner: 'alice', status: { accessURL: '', conditions: progressing, connectionTypes: withSsh } }), 'pending'],
     ['a stopped workspace', makeWorkspace({ owner: 'alice', spec: { desiredStatus: 'Stopped' }, status: { accessURL: '', conditions: stopped } }), 'pending'],
+    // The field survives a failed access probe, but the connection API refuses a workspace that is not Available.
+    [
+      'a Degraded workspace whose field still lists SSH',
+      makeWorkspace({ owner: 'alice', status: { accessURL: '', conditions: degraded, connectionTypes: withSsh } }),
+      'pending',
+    ],
   ])('%s -> %s', (_label, workspace, expected) => {
     expect(remoteAccessState(workspace, 'alice')).toBe(expected);
   });
