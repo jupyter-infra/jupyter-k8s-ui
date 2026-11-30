@@ -1,7 +1,7 @@
 import { Card, CardContent, Typography, IconButton, Chip, Button, Menu, MenuItem, ListItemIcon, Stack, Box, Divider } from '@mui/material';
 import { PlayArrow, Stop, MoreVert, Delete, Circle, Speed, Memory, DeveloperBoard, Storage, Info, Edit } from '@mui/icons-material';
 import { useState } from 'react';
-import { useNamespacedNavigate } from '../../hooks';
+import { useCopyToClipboard, useNamespacedNavigate } from '../../hooks';
 import type { Workspace } from '../../types';
 import { useStartWorkspace, useStopWorkspace, useDeleteWorkspace } from '../../api';
 import { useAuth } from '../../context';
@@ -52,6 +52,7 @@ export function WorkspaceCard({ workspace }: WorkspaceCardProps) {
 
   const canOpen = workspaceStatus === 'Running' && accessURL && isOwnerOrPublic(workspace, user?.k8sUser) && hasBrowserUI(spec.appType);
   const remote = useRemoteAccessActions(workspace);
+  const [copyState, copy] = useCopyToClipboard();
   const isRunning = spec.desiredStatus === 'Running';
 
   const handleOpen = () => {
@@ -203,11 +204,11 @@ export function WorkspaceCard({ workspace }: WorkspaceCardProps) {
               </Typography>
             </MenuItem>
           )}
-          {remoteAccessMenuItems(remote, Boolean(canOpen), handleMenuClose)}
+          {remoteAccessMenuItems(remote, { browser: Boolean(canOpen), closeMenu: handleMenuClose, copy })}
         </Menu>
         <RemoteAccessDialog workspace={workspace} actions={remote} />
         {/* The menu's copy entry is announced here, since the menu closes on the click. */}
-        {remote.alias !== undefined && <CopyStatus state={remote.copyState} />}
+        {remote.alias !== undefined && <CopyStatus state={copyState} />}
       </Card>
 
       {ownerMatch && (

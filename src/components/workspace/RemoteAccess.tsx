@@ -80,8 +80,8 @@ export function OpenPrimaryButton({ actions, browser, onOpenBrowser, browserLabe
 export function RemoteAccessValue({ workspace, actions }: { workspace: Workspace; actions: RemoteAccessActions }) {
   if (actions.isLoading) return null;
   if (actions.state !== 'ssh') return <>{REMOTE_ACCESS_TEXT[actions.state]}</>;
-  if (actions.clusterName === undefined) return <CommandBlock command={kubectlOpenCommand(workspace)} className={styles.commandFull} />;
-  const alias = sshAlias(workspace, actions.clusterName);
+  const { alias } = actions;
+  if (alias === undefined) return <CommandBlock command={kubectlOpenCommand(workspace)} className={styles.commandFull} />;
   return (
     <Stack alignItems="flex-end" gap={0.5}>
       <Typography variant="body2" component="span">
