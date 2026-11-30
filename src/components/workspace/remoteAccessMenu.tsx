@@ -29,6 +29,9 @@ export function useRemoteAccessActions(workspace: Workspace): RemoteAccessAction
   const { state, clusterName, isLoading } = useRemoteAccess(workspace);
   const [dialog, setDialog] = useState<{ open: boolean; editor: Editor | undefined }>({ open: false, editor: undefined });
   const alias = clusterName === undefined ? undefined : sshAlias(workspace, clusterName);
+  // Closed when the SSH route goes away: the dialog unmounts without its onClose, and a flag left true would reopen
+  // it by itself once the route is back.
+  if (dialog.open && clusterName === undefined) setDialog({ ...dialog, open: false });
   return {
     state,
     isLoading,

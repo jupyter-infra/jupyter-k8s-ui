@@ -39,24 +39,32 @@ async function renderCard(ws: ReturnType<typeof makeWorkspace>, extra?: React.Re
   // Seed the me-query (fresh for its 5-minute staleTime), so AuthProvider resolves
   // without a fetch, the same trick TestProviders uses for the namespace bootstrap.
   queryClient.setQueryData(authKeys.me, alice);
+  const tree = (workspace: ReturnType<typeof makeWorkspace>) => (
+    <TestProviders queryClient={queryClient}>
+      <AuthProvider>
+        <WorkspaceCard workspace={workspace} />
+        {extra}
+      </AuthProvider>
+    </TestProviders>
+  );
   let result!: ReturnType<typeof render>;
   // Render, then flush a second act() scope: react-query's batched notify lands after the
   // rendering act exits, so a single scope would leave that commit outside act.
   await act(async () => {
-    result = render(
-      <TestProviders queryClient={queryClient}>
-        <AuthProvider>
-          <WorkspaceCard workspace={ws} />
-          {extra}
-        </AuthProvider>
-      </TestProviders>,
-    );
+    result = render(tree(ws));
     await new Promise((r) => setTimeout(r, 0));
   });
   await act(async () => {
     await new Promise((r) => setTimeout(r, 0));
   });
-  return result;
+  // The same card with the workspace as a later poll returns it.
+  const rerenderCard = async (next: ReturnType<typeof makeWorkspace>) => {
+    await act(async () => {
+      result.rerender(tree(next));
+      await new Promise((r) => setTimeout(r, 0));
+    });
+  };
+  return { ...result, rerenderCard };
 }
 
 beforeEach(() => {
@@ -318,6 +326,24 @@ describe('WorkspaceCard open controls', () => {
     const dialog = screen.getByRole('dialog');
     expect(within(dialog).getByRole('heading', { name: 'Set up remote access' })).toBeDefined();
     expect(within(dialog).getByRole('link', { name: 'Open in VS Code' }).getAttribute('href')).toBe(VSCODE);
+  });
+
+  test('a dialog open while the workspace stops stays closed once the workspace runs again', async () => {
+    const { rerenderCard } = await renderCard(sshWorkspace());
+    await openKebab();
+    await act(async () => {
+      fireEvent.click(screen.getByRole('menuitem', { name: 'Set up remote access…' }));
+    });
+    expect(screen.getByRole('dialog')).toBeDefined();
+    await rerenderCard(
+      sshWorkspace({
+        spec: { desiredStatus: 'Stopped' },
+        status: { conditions: [{ type: 'Stopped', status: 'True', reason: 'Stopped', message: '' }] },
+      }),
+    );
+    expect(screen.queryByRole('dialog')).toBeNull();
+    await rerenderCard(sshWorkspace());
+    expect(screen.queryByRole('dialog')).toBeNull();
   });
 
   test('a status without connectionTypes keeps the browser Open alone, a menu without the section, and asks nothing of the server', async () => {
