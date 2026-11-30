@@ -5,7 +5,7 @@ import type { Workspace } from '../../types';
 import { strings, DEFAULT_EDITOR, EDITOR_INFO } from '../../constants';
 import type { Editor } from '../../constants';
 import { editorOrder, editorRemoteLink, kubectlOpenCommand, openActions, sshAlias, sshCommand, sshConfigCommand } from '../../utils';
-import { editorIcon, useRemoteAccessActions, type RemoteAccessActions } from './remoteAccessMenu';
+import { editorIcon, type RemoteAccessActions } from './remoteAccessMenu';
 import type { RemoteAccessState } from '../../utils';
 import { NamespacedLink } from '../ui/NamespacedLink';
 import { CopyButton, CopyIconButton, CopyStatus } from '../ui/CopyButton';
@@ -37,7 +37,7 @@ export function RemoteAccessOverlays({ workspace, actions }: { workspace: Worksp
 }
 
 interface OpenPrimaryButtonProps {
-  workspace: Workspace;
+  actions: RemoteAccessActions;
   // Whether the viewer can open the workspace in a browser now.
   browser: boolean;
   onOpenBrowser: () => void;
@@ -46,11 +46,11 @@ interface OpenPrimaryButtonProps {
   variant?: ButtonProps['variant'];
 }
 
-// The workspace's native way in: the browser for an app with a browser UI, else the viewer's preferred editor. The
-// editor button is a link, so the browser hands the scheme to the desktop app; its click also opens the setup
-// dialog, since a page cannot tell whether the machine is set up. Nothing renders when the viewer has no way in.
-export function OpenPrimaryButton({ workspace, browser, onOpenBrowser, browserLabel, size, variant }: OpenPrimaryButtonProps) {
-  const actions = useRemoteAccessActions(workspace);
+// The workspace's native way in: the browser for an app with a browser UI, else VS Code. The editor button is a
+// link, so the browser hands the scheme to the desktop app; its click also opens the setup dialog (rendered by the
+// page's RemoteAccessOverlays), since a page cannot tell whether the machine is set up. Nothing renders when the
+// viewer has no way in.
+export function OpenPrimaryButton({ actions, browser, onOpenBrowser, browserLabel, size, variant }: OpenPrimaryButtonProps) {
   const { primary } = openActions({ browser, ssh: actions.alias !== undefined });
   if (primary === undefined) return null;
   if (primary.kind === 'browser') {
@@ -62,29 +62,26 @@ export function OpenPrimaryButton({ workspace, browser, onOpenBrowser, browserLa
   }
   if (actions.alias === undefined) return null;
   return (
-    <>
-      <Button
-        component="a"
-        href={editorRemoteLink(primary.editor, actions.alias)}
-        onClick={() => actions.openDialog(primary.editor)}
-        size={size}
-        variant={variant}
-        color="primary"
-        startIcon={editorIcon(primary.editor)}
-      >
-        {strings.remote.openIn(EDITOR_INFO[primary.editor].name)}
-      </Button>
-      <RemoteAccessOverlays workspace={workspace} actions={actions} />
-    </>
+    <Button
+      component="a"
+      href={editorRemoteLink(primary.editor, actions.alias)}
+      onClick={() => actions.openDialog(primary.editor)}
+      size={size}
+      variant={variant}
+      color="primary"
+      startIcon={editorIcon(primary.editor)}
+    >
+      {strings.remote.openIn(EDITOR_INFO[primary.editor].name)}
+    </Button>
   );
 }
 
 // The detail page's Remote access value: every editor as a link, the copy and the setup entries when the viewer may
 // connect over SSH, otherwise the reason there is no way in. Without an alias label the plugin command stands in,
 // since the page cannot build the alias. While the viewer's identity or the cluster access answer is still on its way
-// the row stays empty rather than painting a reason or the plugin command and swapping it afterwards.
-export function RemoteAccessValue({ workspace }: { workspace: Workspace }) {
-  const actions = useRemoteAccessActions(workspace);
+// the row stays empty rather than painting a reason or the plugin command and swapping it afterwards. The dialog
+// the setup entry opens is the page's RemoteAccessOverlays.
+export function RemoteAccessValue({ workspace, actions }: { workspace: Workspace; actions: RemoteAccessActions }) {
   if (actions.isLoading) return null;
   if (actions.state !== 'ssh') return <>{REMOTE_ACCESS_TEXT[actions.state]}</>;
   if (actions.clusterName === undefined) return <CommandBlock command={kubectlOpenCommand(workspace)} className={styles.commandFull} />;
@@ -112,7 +109,6 @@ export function RemoteAccessValue({ workspace }: { workspace: Workspace }) {
           {strings.remote.setup}
         </Button>
       </Stack>
-      <RemoteAccessOverlays workspace={workspace} actions={actions} />
     </Stack>
   );
 }

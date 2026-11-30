@@ -16,10 +16,10 @@ import {
   formatCpuCores,
   formatMemoryGiB,
 } from '../utils';
-import { RemoteAccessValue } from '../components/workspace/RemoteAccess';
-import { OpenPrimaryButton } from '../components/workspace/RemoteAccess';
+import { OpenPrimaryButton, RemoteAccessOverlays, RemoteAccessValue } from '../components/workspace/RemoteAccess';
+import { useRemoteAccessActions } from '../components/workspace/remoteAccessMenu';
 import { hasBrowserUI } from '../components/icons/appTypeLogo';
-import type { WorkspaceCondition } from '../types';
+import type { Workspace, WorkspaceCondition } from '../types';
 import { strings, ACCELERATOR_LABELS } from '../constants';
 import styles from './WorkspaceDetail.module.css';
 
@@ -69,10 +69,7 @@ function InfoRow({ label, value, wide = false }: { label: React.ReactNode; value
 export function WorkspaceDetail() {
   const { name } = useParams<{ name: string }>();
   const navigate = useNamespacedNavigate();
-  const { user } = useAuth();
   const { data: workspace, isLoading, error } = useWorkspace(name ?? '');
-  const startMutation = useStartWorkspace();
-  const stopMutation = useStopWorkspace();
 
   if (isLoading) {
     return (
@@ -94,6 +91,18 @@ export function WorkspaceDetail() {
       </Box>
     );
   }
+
+  return <WorkspaceDetailContent workspace={workspace} />;
+}
+
+// The page once the workspace is loaded; the remote access state is read once here and shared by the header's
+// primary button, the Remote access row and the dialog.
+function WorkspaceDetailContent({ workspace }: { workspace: Workspace }) {
+  const navigate = useNamespacedNavigate();
+  const { user } = useAuth();
+  const startMutation = useStartWorkspace();
+  const stopMutation = useStopWorkspace();
+  const remote = useRemoteAccessActions(workspace);
 
   const workspaceStatus = getWorkspaceStatus(workspace);
   const { label: statusLabel } = getWorkspaceStatusLabel(workspace);
@@ -147,7 +156,7 @@ export function WorkspaceDetail() {
               </Button>
             ))}
           <OpenPrimaryButton
-            workspace={workspace}
+            actions={remote}
             browser={Boolean(canOpen)}
             onOpenBrowser={handleOpen}
             browserLabel={strings.workspace.openWorkspace}
@@ -194,7 +203,7 @@ export function WorkspaceDetail() {
               />
               <InfoRow label="Template" value={<Chip size="small" label={workspace.spec.templateRef?.name ?? 'none'} variant="outlined" />} />
               <InfoRow label="Access" value={<Chip size="small" label={workspace.spec.accessType === 'Public' ? 'Public' : 'Private'} variant="outlined" />} />
-              <InfoRow label={strings.remote.remoteAccess} value={<RemoteAccessValue workspace={workspace} />} wide />
+              <InfoRow label={strings.remote.remoteAccess} value={<RemoteAccessValue workspace={workspace} actions={remote} />} wide />
               <InfoRow
                 label="Idle shutdown"
                 value={
@@ -255,6 +264,7 @@ export function WorkspaceDetail() {
           </Paper>
         </Box>
       </Stack>
+      <RemoteAccessOverlays workspace={workspace} actions={remote} />
     </Box>
   );
 }

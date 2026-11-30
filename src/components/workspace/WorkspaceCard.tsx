@@ -153,7 +153,7 @@ export function WorkspaceCard({ workspace }: WorkspaceCardProps) {
           <Button size="small" startIcon={<Info fontSize="small" />} onClick={handleViewDetails} color="secondary">
             {strings.workspace.details}
           </Button>
-          <OpenPrimaryButton workspace={workspace} browser={Boolean(canOpen)} onOpenBrowser={handleOpen} browserLabel={strings.workspace.open} size="small" />
+          <OpenPrimaryButton actions={remote} browser={Boolean(canOpen)} onOpenBrowser={handleOpen} browserLabel={strings.workspace.open} size="small" />
           {canEdit && (
             <Button size="small" startIcon={<Edit fontSize="small" />} onClick={handleEdit} color="secondary">
               {strings.workspace.edit}
