@@ -142,10 +142,15 @@ export const strings = {
 
     // Delete dialog
     deleteTitle: 'Delete Workspace',
-    deleteMessage: (name: string, namespace?: string) =>
-      namespace
-        ? `Are you sure you want to delete "${name}" in ${namespace}? This action cannot be undone.`
-        : `Are you sure you want to delete "${name}"? This action cannot be undone.`,
+    // The workspace's volume is owned by the workspace and is deleted with it; `storage` is its formatted size.
+    deleteMessage: (name: string, namespace?: string, storage?: string) =>
+      [
+        namespace ? `Are you sure you want to delete "${name}" in ${namespace}?` : `Are you sure you want to delete "${name}"?`,
+        storage ? `Its ${storage} of storage is deleted with it.` : undefined,
+        'This action cannot be undone.',
+      ]
+        .filter(Boolean)
+        .join(' '),
 
     // Simple edit page
     editTitle: 'Edit Workspace',

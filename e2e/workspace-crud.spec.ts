@@ -142,8 +142,9 @@ test.describe('Workspace CRUD', () => {
     // Click Delete in the menu
     await page.getByRole('menuitem', { name: /delete/i }).click();
 
-    // Confirm dialog should appear
+    // Confirm dialog should appear, naming the storage the default template gave the workspace (1Gi).
     await expect(page.getByText(/are you sure you want to delete/i)).toBeVisible();
+    await expect(page.getByText(/its 1 GiB of storage is deleted with it/i)).toBeVisible();
     await page.getByRole('button', { name: /delete/i }).click();
 
     // Workspace should disappear from the list

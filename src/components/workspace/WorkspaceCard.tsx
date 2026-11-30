@@ -211,7 +211,11 @@ export function WorkspaceCard({ workspace }: WorkspaceCardProps) {
         <ConfirmDialog
           open={deleteDialogOpen}
           title={strings.workspace.deleteTitle}
-          message={strings.workspace.deleteMessage(spec.displayName ?? metadata.name, metadata.namespace)}
+          message={strings.workspace.deleteMessage(
+            spec.displayName ?? metadata.name,
+            metadata.namespace,
+            spec.storage?.size ? formatMemoryGiB(spec.storage.size) : undefined,
+          )}
           confirmLabel={strings.common.delete}
           onConfirm={handleDeleteConfirm}
           onCancel={handleCancelDelete}

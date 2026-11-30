@@ -221,3 +221,29 @@ describe('WorkspaceCard navigation', () => {
     await waitFor(() => expect(screen.getByTestId('location').textContent).toBe('/workspace/test-ws?namespace=team-b'));
   });
 });
+
+describe('WorkspaceCard delete confirmation', () => {
+  async function openDeleteDialog(ws: ReturnType<typeof makeWorkspace>) {
+    await renderCard(ws);
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: /more options/i }));
+    });
+    await act(async () => {
+      fireEvent.click(screen.getByRole('menuitem', { name: /delete/i }));
+    });
+    return screen.getByRole('dialog');
+  }
+
+  test('names the workspace, its namespace and the storage that goes with it', async () => {
+    const dialog = await openDeleteDialog(makeWorkspace({ owner: 'alice', spec: { storage: { size: '10Gi' } } }));
+    expect(dialog.textContent).toContain(
+      'Are you sure you want to delete "Test WS" in default? Its 10 GiB of storage is deleted with it. This action cannot be undone.',
+    );
+  });
+
+  test('says nothing about storage for a workspace without a volume', async () => {
+    const dialog = await openDeleteDialog(makeWorkspace({ owner: 'alice' }));
+    expect(dialog.textContent).toContain('Are you sure you want to delete "Test WS" in default? This action cannot be undone.');
+    expect(dialog.textContent).not.toContain('storage');
+  });
+});
