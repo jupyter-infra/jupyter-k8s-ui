@@ -64,13 +64,14 @@ function ConditionCard({ condition }: { condition: WorkspaceCondition }) {
   );
 }
 
-function InfoRow({ label, value }: { label: React.ReactNode; value: React.ReactNode }) {
+// `wide` lifts the value's width cap, for a value made of controls rather than text.
+function InfoRow({ label, value, wide = false }: { label: React.ReactNode; value: React.ReactNode; wide?: boolean }) {
   return (
     <Stack direction="row" className={styles.infoRow}>
       <Typography variant="body2" color="text.secondary" className={styles.infoLabel} component="div">
         {label}
       </Typography>
-      <Typography variant="body2" className={styles.infoValue} component="div">
+      <Typography variant="body2" className={`${styles.infoValue} ${wide ? styles.infoValueWide : ''}`} component="div">
         {value}
       </Typography>
     </Stack>
@@ -204,7 +205,7 @@ export function WorkspaceDetail() {
               />
               <InfoRow label="Template" value={<Chip size="small" label={workspace.spec.templateRef?.name ?? 'none'} variant="outlined" />} />
               <InfoRow label="Access" value={<Chip size="small" label={workspace.spec.accessType === 'Public' ? 'Public' : 'Private'} variant="outlined" />} />
-              <InfoRow label={strings.vscode.remoteAccess} value={<RemoteAccessValue workspace={workspace} clusterName={sshClusterName} />} />
+              <InfoRow label={strings.vscode.remoteAccess} value={<RemoteAccessValue workspace={workspace} clusterName={sshClusterName} />} wide />
               <InfoRow
                 label="Idle shutdown"
                 value={
