@@ -2,17 +2,17 @@ import { execSync } from 'node:child_process';
 import { test, expect, type Page } from '@playwright/test';
 import { KIND_CLUSTER, KUBECTL, cardByName, expectOnPath, kubectlGet, waitForCardStatus } from './test-utils';
 
-// The Open in VS Code controls end to end: the operator lists ssh-over-websocket in status.connectionTypes for
-// a workspace whose access strategy carries a WebSocket URL template (e2e/fixtures/ssh-access-strategy.yaml,
-// reached through ssh-template.yaml), and the UI shows the controls from that field alone. The alias label is
-// the e2e server's CLUSTER_NAME, the Kind cluster name. The template's appType is vscode, whose workspaces serve
-// no browser UI, so that card's open action is the VS Code button alone.
+// The open controls end to end: the operator lists ssh-over-websocket in status.connectionTypes for a workspace
+// whose access strategy carries a WebSocket URL template (e2e/fixtures/ssh-access-strategy.yaml, reached through
+// ssh-template.yaml), and the UI builds the editor links from that field and the e2e server's CLUSTER_NAME, the Kind
+// cluster name. The template's appType is vscode, whose workspaces serve no browser UI, so the card's primary action
+// is the editor link and the menu holds the other editors.
 
 const RUN_ID = `e2e-ra-${Date.now()}`;
 const SSH_WS = `${RUN_ID}-ssh`;
 const PLAIN_WS = `${RUN_ID}-plain`;
 const ALIAS = `${SSH_WS}.default.${KIND_CLUSTER}.jk8s`;
-const VSCODE_LINK = `vscode://vscode-remote/ssh-remote+${ALIAS}/home/jovyan?windowId=_blank`;
+const editorLink = (scheme: string) => `${scheme}://vscode-remote/ssh-remote+${ALIAS}/home/jovyan?windowId=_blank`;
 
 async function createFromTemplate(page: Page, template: RegExp, name: string) {
   await page.goto('/create');
@@ -37,36 +37,76 @@ test.describe('Remote access over SSH', () => {
     }
   });
 
-  test('a workspace on the SSH strategy lists ssh-over-websocket and its card offers the VS Code link and the copy button, no web Open', async ({ page }) => {
+  test('a workspace on the SSH strategy lists ssh-over-websocket; its card opens in VS Code first and its menu lists the other editors, no web Open', async ({
+    page,
+  }) => {
     const card = await createFromTemplate(page, /select ssh template template/i, SSH_WS);
     expect(kubectlGet(`workspace ${SSH_WS}`, '{.spec.accessStrategy.name}')).toBe('e2e-ssh');
     expect(kubectlGet(`workspace ${SSH_WS}`, '{.status.connectionTypes}')).toContain('ssh-over-websocket');
-    await expect(card.getByRole('link', { name: /open in vs code/i })).toHaveAttribute('href', VSCODE_LINK);
-    await expect(card.getByRole('button', { name: /copy ssh command/i })).toBeVisible();
+    await expect(card.getByRole('link', { name: 'Open in VS Code' })).toHaveAttribute('href', editorLink('vscode'));
     await expect(card.getByRole('button', { name: /^open$/i })).toHaveCount(0);
+
+    const arrow = card.getByRole('button', { name: /more ways to open/i });
+    await arrow.focus();
+    await page.keyboard.press('Enter');
+    const menu = page.getByRole('menu');
+    await expect(menu).toBeVisible();
+    await expect(menu.getByRole('menuitem', { name: 'Open in Cursor' })).toHaveAttribute('href', editorLink('cursor'));
+    await expect(menu.getByRole('menuitem', { name: 'Open in Kiro' })).toHaveAttribute('href', editorLink('kiro'));
+    await expect(menu.getByRole('menuitem', { name: 'Copy SSH command' })).toBeVisible();
+    await expect(menu.getByRole('menuitem', { name: 'Set up remote access…' })).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(menu).toBeHidden();
+    await expect(arrow).toHaveAttribute('aria-expanded', 'false');
   });
 
-  test('the detail page row carries the controls and the click opens the setup dialog with the commands', async ({ page }) => {
+  test('the detail page header carries the same control and the row the ssh command; the primary opens the setup dialog with the commands', async ({
+    page,
+  }) => {
     await page.goto(`/workspace/${SSH_WS}`);
     await expect(page.getByText('Remote access', { exact: true })).toBeVisible();
     await expect(page.getByRole('button', { name: /open workspace/i })).toHaveCount(0);
-    const link = page.getByRole('link', { name: /open in vs code/i });
-    await expect(link).toHaveAttribute('href', VSCODE_LINK);
-    await expect(page.getByRole('button', { name: /copy ssh command/i })).toBeVisible();
-    await link.click();
+    await expect(page.getByText(`ssh ${ALIAS}`)).toBeVisible();
+    const primary = page.getByRole('link', { name: 'Open in VS Code' });
+    await expect(primary).toHaveAttribute('href', editorLink('vscode'));
+    await primary.click();
     const dialog = page.getByRole('dialog');
+    await expect(dialog.getByRole('heading', { name: 'Open in VS Code' })).toBeVisible();
     await expect(dialog.getByText(`kubectl workspace ssh-config --write --context ${KIND_CLUSTER} --cluster-name ${KIND_CLUSTER}`)).toBeVisible();
     await expect(dialog.getByText(`ssh ${ALIAS}`)).toBeVisible();
     await expect(dialog.getByText(`kubectl workspace open ${SSH_WS} -n default`)).toBeVisible();
   });
 
-  test('a workspace without the SSH route gets no control and its row reads Not enabled', async ({ page }) => {
+  test('the editor opened from the menu becomes the primary on this browser, across a reload', async ({ page }) => {
+    await page.goto('/');
+    await page.getByRole('button', { name: /all/i }).click();
+    const card = cardByName(page, SSH_WS);
+    await card.getByRole('button', { name: /more ways to open/i }).click();
+    await page.getByRole('menuitem', { name: 'Open in Cursor' }).click();
+    const dialog = page.getByRole('dialog');
+    await expect(dialog.getByRole('heading', { name: 'Open in Cursor' })).toBeVisible();
+    await expect(dialog.getByRole('link', { name: 'Open in Cursor' })).toHaveAttribute('href', editorLink('cursor'));
+    await dialog.getByRole('button', { name: /close/i }).click();
+    await expect(card.getByRole('link', { name: 'Open in Cursor' })).toHaveAttribute('href', editorLink('cursor'));
+
+    await page.reload();
+    await page.getByRole('button', { name: /all/i }).click();
+    const reloaded = cardByName(page, SSH_WS);
+    await expect(reloaded.getByRole('link', { name: 'Open in Cursor' })).toHaveAttribute('href', editorLink('cursor'));
+    await reloaded.getByRole('button', { name: /more ways to open/i }).click();
+    const menu = page.getByRole('menu');
+    await expect(menu.getByRole('menuitem', { name: 'Open in VS Code' })).toHaveAttribute('href', editorLink('vscode'));
+    await expect(menu.getByRole('menuitem', { name: 'Open in Kiro' })).toHaveAttribute('href', editorLink('kiro'));
+    await expect(menu.getByRole('menuitem', { name: 'Open in Cursor' })).toHaveCount(0);
+  });
+
+  test('a workspace without the SSH route gets no open control and its row reads Not enabled', async ({ page }) => {
     const card = await createFromTemplate(page, /select default template/i, PLAIN_WS);
-    await expect(card.getByRole('link', { name: /open in vs code/i })).toHaveCount(0);
-    await expect(card.getByRole('button', { name: /copy ssh command/i })).toHaveCount(0);
+    await expect(card.getByRole('link', { name: /open in/i })).toHaveCount(0);
+    await expect(card.getByRole('button', { name: /more ways to open/i })).toHaveCount(0);
     await page.goto(`/workspace/${PLAIN_WS}`);
     await expect(page.getByText('Not enabled', { exact: true })).toBeVisible();
-    await expect(page.getByRole('link', { name: /open in vs code/i })).toHaveCount(0);
+    await expect(page.getByRole('link', { name: /open in/i })).toHaveCount(0);
   });
 
   test('stopping the SSH workspace clears the field and the row waits for it to run again', async ({ page }) => {
@@ -75,7 +115,7 @@ test.describe('Remote access over SSH', () => {
     const card = cardByName(page, SSH_WS);
     await card.getByRole('button', { name: /^stop$/i }).click();
     await waitForCardStatus(page, card, 'Stopped');
-    await expect(card.getByRole('link', { name: /open in vs code/i })).toHaveCount(0);
+    await expect(card.getByRole('link', { name: /open in/i })).toHaveCount(0);
     expect(kubectlGet(`workspace ${SSH_WS}`, '{.status.connectionTypes}')).toBe('');
     await page.goto(`/workspace/${SSH_WS}`);
     await expect(page.getByText('Shown once the workspace is running', { exact: true })).toBeVisible();
