@@ -1,0 +1,24 @@
+# Template whose workspaces get the e2e-ssh access strategy (e2e/remote-access.spec.ts); the webhook copies
+# defaultAccessStrategy onto each workspace created from it.
+apiVersion: workspace.jupyter.org/v1alpha1
+kind: WorkspaceTemplate
+metadata:
+  name: ssh-template
+  namespace: default
+  labels:
+    workspace.jupyter.org/default-template: 'false'
+spec:
+  displayName: SSH Template
+  description: Remote access over SSH for e2e
+  appType: vscode
+  defaultImage: nginx:latest
+  defaultAccessStrategy:
+    name: e2e-ssh
+    namespace: default
+  defaultResources:
+    requests:
+      cpu: 100m
+      memory: 128Mi
+    limits:
+      cpu: 500m
+      memory: 256Mi
