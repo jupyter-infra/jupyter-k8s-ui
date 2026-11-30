@@ -83,20 +83,20 @@ export interface RemoteAccess {
   // configured with, requested only then, and only when the plugin accepts it as a label. Undefined hides
   // the SSH controls.
   clusterName: string | undefined;
-  // The cluster access answer is still on its way.
+  // The viewer's identity or the cluster access answer is still on its way.
   isLoading: boolean;
 }
 
 // What remote access the viewer has to a workspace, with the cluster name the SSH controls build the alias from.
 export function useRemoteAccess(workspace: Workspace): RemoteAccess {
-  const { user } = useAuth();
+  const { user, isLoading: viewerLoading } = useAuth();
   const state = remoteAccessState(workspace, user?.k8sUser);
   const offered = state === 'ssh';
   const { data, isLoading } = useClusterAccess(offered);
   return {
     state,
     clusterName: offered && isAliasLabel(data?.clusterName) ? data.clusterName : undefined,
-    isLoading: offered && isLoading,
+    isLoading: viewerLoading || (offered && isLoading),
   };
 }
 

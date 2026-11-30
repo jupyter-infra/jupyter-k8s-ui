@@ -59,12 +59,12 @@ const REMOTE_ACCESS_TEXT: Record<Exclude<RemoteAccessState, 'ssh'>, string> = {
 
 // The detail page's Remote access value: the controls when the viewer may connect over SSH, otherwise the reason
 // there is no button. Without an alias label the plugin command stands in for the link, since the page cannot
-// build the alias; while the cluster access answer is still on its way the row stays empty rather than painting
-// the command and swapping it for the controls.
+// build the alias. While the viewer's identity or the cluster access answer is still on its way the row stays
+// empty rather than painting a reason or the command and swapping it for the controls.
 export function RemoteAccessValue({ workspace }: { workspace: Workspace }) {
   const { state, clusterName, isLoading } = useRemoteAccess(workspace);
-  if (state !== 'ssh') return <>{REMOTE_ACCESS_TEXT[state]}</>;
   if (isLoading) return null;
+  if (state !== 'ssh') return <>{REMOTE_ACCESS_TEXT[state]}</>;
   if (clusterName === undefined) return <CommandBlock command={kubectlOpenCommand(workspace)} />;
   return (
     <Stack direction="row" alignItems="center" justifyContent="flex-end" gap={0.5} flexWrap="wrap">

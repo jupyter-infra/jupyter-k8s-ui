@@ -1,4 +1,4 @@
-import { describe, test, expect, mock, beforeEach } from 'bun:test';
+import { describe, test, expect, mock, beforeEach, spyOn } from 'bun:test';
 import { render, screen, cleanup, act, fireEvent } from '@testing-library/react';
 import { Routes, Route } from 'react-router-dom';
 import { TestProviders, makeWorkspace, makeQueryClient, makeClusterAccess } from '../test-utils';
@@ -34,10 +34,11 @@ const sshWorkspace = () =>
     },
   });
 
-async function renderDetail(ws: Workspace) {
+// viewerKnown false leaves the /me answer pending, as on a direct load of the page.
+async function renderDetail(ws: Workspace, { viewerKnown = true } = {}) {
   workspace = ws;
   const queryClient = makeQueryClient();
-  queryClient.setQueryData(authKeys.me, alice);
+  if (viewerKnown) queryClient.setQueryData(authKeys.me, alice);
   await act(async () => {
     render(
       <TestProviders queryClient={queryClient} initialEntries={[`/workspace/${ws.metadata.name}`]}>
@@ -68,6 +69,18 @@ describe('WorkspaceDetail remote access row', () => {
     expect(screen.getByRole('button', { name: /copy ssh command/i })).toBeDefined();
     expect(screen.getByRole('button', { name: /open workspace/i })).toBeDefined();
     expect(screen.getByText('Remote access')).toBeDefined();
+  });
+
+  test("while the viewer is unknown the row shows nothing, not the owner's own private workspace as another owner's", async () => {
+    const fetchSpy = spyOn(globalThis, 'fetch').mockImplementation(() => new Promise(() => {}));
+    try {
+      await renderDetail(makeWorkspace({ owner: 'alice', spec: { accessType: 'OwnerOnly' }, status: sshWorkspace().status }), { viewerKnown: false });
+      expect(await screen.findByText('Remote access')).toBeDefined();
+      expect(screen.queryByText('Available to the owner only')).toBeNull();
+      expect(screen.queryByRole('link', { name: /open in vs code/i })).toBeNull();
+    } finally {
+      fetchSpy.mockRestore();
+    }
   });
 
   test('while the cluster access answer is pending the row shows neither the link nor the command', async () => {
