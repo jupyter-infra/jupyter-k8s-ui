@@ -61,9 +61,9 @@ beforeEach(() => {
 });
 
 describe('WorkspaceDetail remote access row', () => {
-  test('a browser app with the SSH route: Open workspace with the editor menu in the header, the ssh command in the row', async () => {
+  test('a browser app with the SSH route: Open workspace with the editor menu in the header, the copy button in the row', async () => {
     await renderDetail(sshWorkspace());
-    expect(await screen.findByText('ssh test-ws.team-b.eks-demo.jk8s')).toBeDefined();
+    expect(await screen.findByRole('button', { name: 'Copy SSH command' })).toBeDefined();
     expect(screen.getByRole('button', { name: /open workspace/i })).toBeDefined();
     const arrow = screen.getByRole('button', { name: /more ways to open/i });
     expect(screen.queryByRole('link', { name: /open in/i })).toBeNull();
@@ -179,7 +179,7 @@ describe('WorkspaceDetail remote access row', () => {
   test("the row's copy button puts the ssh command for the alias on the clipboard", async () => {
     await navigator.clipboard.writeText('');
     await renderDetail(sshWorkspace());
-    const button = await screen.findByRole('button', { name: 'Copy ssh test-ws.team-b.eks-demo.jk8s' });
+    const button = await screen.findByRole('button', { name: 'Copy SSH command' });
     await act(async () => {
       fireEvent.click(button);
     });

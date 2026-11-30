@@ -13,10 +13,14 @@
   background-color: var(--color-background);
 }
 
+.commandFull {
+  width: 100%;
+}
+
 .code {
   flex: 1;
   font-family: var(--font-mono);
   font-size: 12.5px;
   line-height: 1.6;
-  word-break: break-all;
+  overflow-wrap: anywhere;
 }

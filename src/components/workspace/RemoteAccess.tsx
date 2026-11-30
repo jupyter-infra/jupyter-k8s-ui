@@ -6,7 +6,7 @@ import { useRemoteAccess } from '../../api';
 import { editorOrder, editorRemoteLink, kubectlOpenCommand, sshAlias, sshCommand, sshConfigCommand } from '../../utils';
 import type { RemoteAccessState } from '../../utils';
 import { NamespacedLink } from '../ui/NamespacedLink';
-import { CopyIconButton } from '../ui/CopyButton';
+import { CopyButton, CopyIconButton } from '../ui/CopyButton';
 import styles from './RemoteAccess.module.css';
 
 const REMOTE_ACCESS_TEXT: Record<Exclude<RemoteAccessState, 'ssh'>, string> = {
@@ -16,21 +16,21 @@ const REMOTE_ACCESS_TEXT: Record<Exclude<RemoteAccessState, 'ssh'>, string> = {
   none: strings.remote.remoteAccessDisabled,
 };
 
-// The detail page's Remote access value: the SSH command when the viewer may connect over SSH, otherwise the reason
-// there is no way in. Without an alias label the plugin command stands in, since the page cannot build the alias.
-// While the viewer's identity or the cluster access answer is still on its way the row stays empty rather than
-// painting a reason or the plugin command and swapping it afterwards.
+// The detail page's Remote access value: a copy button for the SSH command when the viewer may connect over SSH,
+// otherwise the reason there is no way in. Without an alias label the plugin command stands in, since the page
+// cannot build the alias. While the viewer's identity or the cluster access answer is still on its way the row stays
+// empty rather than painting a reason or the plugin command and swapping it afterwards.
 export function RemoteAccessValue({ workspace }: { workspace: Workspace }) {
   const { state, clusterName, isLoading } = useRemoteAccess(workspace);
   if (isLoading) return null;
   if (state !== 'ssh') return <>{REMOTE_ACCESS_TEXT[state]}</>;
-  if (clusterName === undefined) return <CommandBlock command={kubectlOpenCommand(workspace)} />;
-  return <CommandBlock command={sshCommand(sshAlias(workspace, clusterName))} />;
+  if (clusterName === undefined) return <CommandBlock command={kubectlOpenCommand(workspace)} className={styles.commandFull} />;
+  return <CopyButton text={sshCommand(sshAlias(workspace, clusterName))} label={strings.remote.copySsh} size="small" variant="outlined" />;
 }
 
-export function CommandBlock({ command }: { command: string }) {
+export function CommandBlock({ command, className }: { command: string; className?: string }) {
   return (
-    <Stack direction="row" alignItems="center" gap={1} className={styles.command}>
+    <Stack direction="row" alignItems="center" gap={1} className={className ? `${styles.command} ${className}` : styles.command}>
       <code className={styles.code}>{command}</code>
       <CopyIconButton text={command} label={strings.common.copyCommand(command)} />
     </Stack>

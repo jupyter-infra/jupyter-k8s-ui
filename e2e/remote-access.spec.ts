@@ -60,13 +60,11 @@ test.describe('Remote access over SSH', () => {
     await expect(arrow).toHaveAttribute('aria-expanded', 'false');
   });
 
-  test('the detail page header carries the same control and the row the ssh command; the primary opens the setup dialog with the commands', async ({
-    page,
-  }) => {
+  test('the detail page header carries the same control and the row a copy button; the primary opens the setup dialog with the commands', async ({ page }) => {
     await page.goto(`/workspace/${SSH_WS}`);
     await expect(page.getByText('Remote access', { exact: true })).toBeVisible();
     await expect(page.getByRole('button', { name: /open workspace/i })).toHaveCount(0);
-    await expect(page.getByText(`ssh ${ALIAS}`)).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Copy SSH command' })).toBeVisible();
     const primary = page.getByRole('link', { name: 'Open in VS Code' });
     await expect(primary).toHaveAttribute('href', editorLink('vscode'));
     await primary.click();

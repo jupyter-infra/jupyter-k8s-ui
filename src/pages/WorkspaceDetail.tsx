@@ -52,10 +52,10 @@ function ConditionCard({ condition }: { condition: WorkspaceCondition }) {
   );
 }
 
-// `wide` lifts the value's width cap, for a value made of controls rather than text.
+// `wide` lifts the value's width cap and lets a value that cannot fit beside the label wrap onto its own line.
 function InfoRow({ label, value, wide = false }: { label: React.ReactNode; value: React.ReactNode; wide?: boolean }) {
   return (
-    <Stack direction="row" className={styles.infoRow}>
+    <Stack direction="row" className={`${styles.infoRow} ${wide ? styles.infoRowWide : ''}`}>
       <Typography variant="body2" color="text.secondary" className={styles.infoLabel} component="div">
         {label}
       </Typography>

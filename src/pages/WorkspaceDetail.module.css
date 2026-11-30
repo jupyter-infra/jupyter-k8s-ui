@@ -100,8 +100,15 @@
   max-width: 60%;
 }
 
+/* A wide row lets a value that cannot fit beside the label, a command block, wrap onto its own full-width line. */
+.infoRowWide {
+  flex-wrap: wrap;
+  row-gap: 8px;
+}
+
 .infoValueWide {
   max-width: none;
+  flex-grow: 1;
 }
 
 .errorCard {
