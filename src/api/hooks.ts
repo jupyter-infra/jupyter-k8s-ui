@@ -73,7 +73,6 @@ export function useClusterAccess(enabled = true) {
     },
     staleTime: (query) => (query.state.data === null ? 60 * 1000 : 30 * 60 * 1000),
     gcTime: 60 * 60 * 1000,
-    retry: false,
     enabled,
   });
 }

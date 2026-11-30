@@ -78,8 +78,11 @@ describe('WorkspaceDetail remote access row', () => {
     expect(screen.queryByText('kubectl workspace open test-ws -n team-b')).toBeNull();
   });
 
-  test('without the cluster access configuration the row carries the plugin command instead of the link', async () => {
-    getClusterAccess.mockRejectedValueOnce(new ApiError('Cluster access configuration not available', 404));
+  test.each([
+    ['without the cluster access configuration', new ApiError('Cluster access configuration not available', 404)],
+    ['when the cluster access request fails', new ApiError('Invalid cluster name configuration', 500)],
+  ])('%s the row carries the plugin command instead of the link', async (_label, error) => {
+    getClusterAccess.mockRejectedValueOnce(error);
     await renderDetail(sshWorkspace());
     expect(await screen.findByText('kubectl workspace open test-ws -n team-b')).toBeDefined();
     expect(screen.getByRole('button', { name: 'Copy kubectl workspace open test-ws -n team-b' })).toBeDefined();
