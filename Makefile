@@ -304,16 +304,21 @@ test-client: ## Run client unit tests.
 ##@ E2E Testing
 
 # Public GHCR images (no auth required)
+# Operator release the rig runs; images pinned to the chart's appVersion. Update when the CRD contract changes.
+E2E_CHART_VERSION ?= 0.5.0
 E2E_CONTROLLER_REPO ?= ghcr.io/jupyter-infra/jupyter-k8s-controller
-E2E_CONTROLLER_TAG ?= latest
+E2E_CONTROLLER_TAG ?= v$(E2E_CHART_VERSION)
 E2E_CONTROLLER_IMAGE := $(E2E_CONTROLLER_REPO):$(E2E_CONTROLLER_TAG)
-E2E_ROTATOR_IMAGE ?= ghcr.io/jupyter-infra/jupyter-k8s-rotator:latest
+E2E_ROTATOR_IMAGE ?= ghcr.io/jupyter-infra/jupyter-k8s-rotator:v$(E2E_CHART_VERSION)
 E2E_CHART_SOURCE ?= oci://ghcr.io/jupyter-infra/charts/jupyter-k8s
-# Update when CRD contract changes
-E2E_CHART_VERSION ?= 0.1.2
 # Image for workspace pods is injected by the default WorkspaceTemplate fixture
 # (e2e/fixtures/default-template.yaml). No need to pass it to the test.
 E2E_WORKSPACE_IMAGE ?= nginx:latest
+# The platform of the images loaded into the Kind node, which runs the host's architecture.
+E2E_PLATFORM ?= linux/$(shell uname -m | sed -e 's/x86_64/amd64/' -e 's/aarch64/arm64/')
+# Scratch directory for the image archives, under the repository: finch mounts the home directory into its VM
+# but not /tmp, so a /tmp path is invisible to the build and to the save.
+E2E_IMAGE_DIR ?= $(CURDIR)/node_modules/.cache/kind-images
 E2E_KIND_CLUSTER ?= jupyter-k8s-dev
 E2E_SERVER_PORT ?= 8091
 E2E_SERVER_PID_FILE := /tmp/jupyter-k8s-ui-e2e-server-$(E2E_SERVER_PORT).pid
@@ -358,13 +363,13 @@ setup-e2e: ## Create Kind cluster and install cert-manager.
 # this because it loads LOCALLY-BUILT single-platform images, not multi-arch pulls.)
 # Args: $(1)=image ref  $(2)=short name for the tar file.
 define load_image_e2e
-	@$(CONTAINER_TOOL) pull --platform linux/amd64 $(1)
-	@mkdir -p /tmp/kind-images/$(2)
-	@printf 'FROM %s\n' "$(1)" > /tmp/kind-images/$(2)/Dockerfile
-	$(CONTAINER_TOOL) build --platform=linux/amd64 -t $(1) -f /tmp/kind-images/$(2)/Dockerfile /tmp/kind-images/$(2)
-	$(CONTAINER_TOOL) save $(1) -o /tmp/kind-images/$(2).tar
-	$(KIND) load image-archive /tmp/kind-images/$(2).tar --name $(E2E_KIND_CLUSTER)
-	@rm -rf /tmp/kind-images/$(2).tar /tmp/kind-images/$(2)
+	@$(CONTAINER_TOOL) pull --platform $(E2E_PLATFORM) $(1)
+	@mkdir -p $(E2E_IMAGE_DIR)/$(2)
+	@printf 'FROM %s\n' "$(1)" > $(E2E_IMAGE_DIR)/$(2)/Dockerfile
+	$(CONTAINER_TOOL) build --platform=$(E2E_PLATFORM) -t $(1) -f $(E2E_IMAGE_DIR)/$(2)/Dockerfile $(E2E_IMAGE_DIR)/$(2)
+	$(CONTAINER_TOOL) save $(1) -o $(E2E_IMAGE_DIR)/$(2).tar
+	$(KIND) load image-archive $(E2E_IMAGE_DIR)/$(2).tar --name $(E2E_KIND_CLUSTER)
+	@rm -rf $(E2E_IMAGE_DIR)/$(2).tar $(E2E_IMAGE_DIR)/$(2)
 endef
 
 .PHONY: load-images-e2e
@@ -375,11 +380,13 @@ load-images-e2e: ## Pull and load all E2E images into Kind (flattened to single-
 
 .PHONY: deploy-e2e
 deploy-e2e: ## Install jupyter-k8s Helm chart into Kind cluster.
+	@# The operator lists ssh-over-websocket in status.connectionTypes only when it holds a JWT secret.
 	@helm upgrade --install jupyter-k8s $(E2E_CHART_SOURCE) \
 		--version $(E2E_CHART_VERSION) \
 		--namespace jupyter-k8s-system --create-namespace \
 		--set manager.image.repository=$(E2E_CONTROLLER_REPO) \
 		--set manager.image.tag=$(E2E_CONTROLLER_TAG) \
+		--set extensionApi.jwtSecret.enable=true \
 		--kube-context kind-$(E2E_KIND_CLUSTER) \
 		--wait --timeout 120s
 	@echo "Waiting for webhook to accept connections..."
@@ -418,6 +425,10 @@ _e2e-start-server:
 		NAMESPACE_VISIBLE_PERSIST_CAP=8 \
 		NAMESPACE_POLL_INTERVAL_SECS=5 \
 		SESSION_ENABLED=false \
+		CLUSTER_NAME=$(E2E_KIND_CLUSTER) \
+		CLUSTER_API_SERVER=https://kubernetes.default.svc \
+		OIDC_ISSUER_URL=https://e2e.invalid/dex \
+		OIDC_CLIENT_ID=e2e-kubectl \
 		PORT=$(E2E_SERVER_PORT) \
 		bun run server/index.ts & echo $$! > $(E2E_SERVER_PID_FILE)
 	@for i in $$(seq 1 30); do \
