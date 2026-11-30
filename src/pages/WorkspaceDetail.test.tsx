@@ -34,10 +34,10 @@ const sshWorkspace = () =>
     },
   });
 
-// viewerKnown false leaves the /me answer pending, as on a direct load of the page.
-async function renderDetail(ws: Workspace, { viewerKnown = true } = {}) {
+// viewerKnown false leaves the /me answer pending, as on a direct load of the page; a shared queryClient carries
+// the cache from an earlier render.
+async function renderDetail(ws: Workspace, { viewerKnown = true, queryClient = makeQueryClient() } = {}) {
   workspace = ws;
-  const queryClient = makeQueryClient();
   if (viewerKnown) queryClient.setQueryData(authKeys.me, alice);
   await act(async () => {
     render(
@@ -89,6 +89,19 @@ describe('WorkspaceDetail remote access row', () => {
     } finally {
       fetchSpy.mockRestore();
     }
+  });
+
+  test('a cluster access answer that failed earlier shows nothing while its refetch is in flight', async () => {
+    const queryClient = makeQueryClient();
+    getClusterAccess.mockRejectedValueOnce(new ApiError('Invalid cluster name configuration', 500));
+    await renderDetail(sshWorkspace(), { queryClient });
+    expect(await screen.findByText('kubectl workspace open test-ws -n team-b')).toBeDefined();
+    cleanup();
+    getClusterAccess.mockImplementationOnce(() => new Promise(() => {}));
+    await renderDetail(sshWorkspace(), { queryClient });
+    expect(await screen.findByText('Remote access')).toBeDefined();
+    expect(screen.queryByText('kubectl workspace open test-ws -n team-b')).toBeNull();
+    expect(screen.queryByRole('link', { name: /open in vs code/i })).toBeNull();
   });
 
   test('while the cluster access answer is pending the row shows neither the link nor the command', async () => {

@@ -92,11 +92,12 @@ export function useRemoteAccess(workspace: Workspace): RemoteAccess {
   const { user, isLoading: viewerLoading } = useAuth();
   const state = remoteAccessState(workspace, user?.k8sUser);
   const offered = state === 'ssh';
-  const { data, isLoading } = useClusterAccess(offered);
+  const { data, isFetching } = useClusterAccess(offered);
   return {
     state,
     clusterName: offered && isAliasLabel(data?.clusterName) ? data.clusterName : undefined,
-    isLoading: viewerLoading || (offered && isLoading),
+    // A fetch with no answer yet, whether the first one or a refetch after an earlier failure.
+    isLoading: viewerLoading || (offered && data === undefined && isFetching),
   };
 }
 
