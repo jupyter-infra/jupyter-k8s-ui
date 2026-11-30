@@ -5,7 +5,8 @@ import { KIND_CLUSTER, KUBECTL, cardByName, expectOnPath, kubectlGet, waitForCar
 // The Open in VS Code controls end to end: the operator lists ssh-over-websocket in status.connectionTypes for
 // a workspace whose access strategy carries a WebSocket URL template (e2e/fixtures/ssh-access-strategy.yaml,
 // reached through ssh-template.yaml), and the UI shows the controls from that field alone. The alias label is
-// the e2e server's CLUSTER_NAME, the Kind cluster name.
+// the e2e server's CLUSTER_NAME, the Kind cluster name. The template's appType is vscode, whose workspaces serve
+// no browser UI, so that card's open action is the VS Code button alone.
 
 const RUN_ID = `e2e-ra-${Date.now()}`;
 const SSH_WS = `${RUN_ID}-ssh`;
@@ -36,17 +37,19 @@ test.describe('Remote access over SSH', () => {
     }
   });
 
-  test('a workspace on the SSH strategy lists ssh-over-websocket and its card offers the VS Code link and the copy button', async ({ page }) => {
+  test('a workspace on the SSH strategy lists ssh-over-websocket and its card offers the VS Code link and the copy button, no web Open', async ({ page }) => {
     const card = await createFromTemplate(page, /select ssh template template/i, SSH_WS);
     expect(kubectlGet(`workspace ${SSH_WS}`, '{.spec.accessStrategy.name}')).toBe('e2e-ssh');
     expect(kubectlGet(`workspace ${SSH_WS}`, '{.status.connectionTypes}')).toContain('ssh-over-websocket');
     await expect(card.getByRole('link', { name: /open in vs code/i })).toHaveAttribute('href', VSCODE_LINK);
     await expect(card.getByRole('button', { name: /copy ssh command/i })).toBeVisible();
+    await expect(card.getByRole('button', { name: /^open$/i })).toHaveCount(0);
   });
 
   test('the detail page row carries the controls and the click opens the setup dialog with the commands', async ({ page }) => {
     await page.goto(`/workspace/${SSH_WS}`);
     await expect(page.getByText('Remote access', { exact: true })).toBeVisible();
+    await expect(page.getByRole('button', { name: /open workspace/i })).toHaveCount(0);
     const link = page.getByRole('link', { name: /open in vs code/i });
     await expect(link).toHaveAttribute('href', VSCODE_LINK);
     await expect(page.getByRole('button', { name: /copy ssh command/i })).toBeVisible();
