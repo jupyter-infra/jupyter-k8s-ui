@@ -31,6 +31,7 @@ import {
   formatMemoryGiB,
 } from '../utils';
 import { RemoteAccessValue } from '../components/workspace/RemoteAccess';
+import { hasBrowserUI } from '../components/icons/appTypeLogo';
 import type { WorkspaceCondition } from '../types';
 import { strings, ACCELERATOR_LABELS } from '../constants';
 import styles from './WorkspaceDetail.module.css';
@@ -113,7 +114,7 @@ export function WorkspaceDetail() {
   const isRunning = workspace.spec.desiredStatus === 'Running';
   const owner = getWorkspaceOwner(workspace);
   const ownerMatch = checkIsOwner(owner, user?.k8sUser);
-  const canOpen = workspaceStatus === 'Running' && accessURL && isOwnerOrPublic(workspace, user?.k8sUser);
+  const canOpen = workspaceStatus === 'Running' && accessURL && isOwnerOrPublic(workspace, user?.k8sUser) && hasBrowserUI(workspace.spec.appType);
 
   const handleStart = () => startMutation.mutate(workspace.metadata.name);
   const handleStop = () => stopMutation.mutate(workspace.metadata.name);

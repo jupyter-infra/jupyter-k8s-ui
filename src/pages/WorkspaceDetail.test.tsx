@@ -71,6 +71,14 @@ describe('WorkspaceDetail remote access row', () => {
     expect(screen.getByText('Remote access')).toBeDefined();
   });
 
+  test('a VS Code workspace has no Open workspace button, its row carries the controls', async () => {
+    const ws = sshWorkspace();
+    ws.spec.appType = 'vscode';
+    await renderDetail(ws);
+    expect(await screen.findByRole('link', { name: /open in vs code/i })).toBeDefined();
+    expect(screen.queryByRole('button', { name: /open workspace/i })).toBeNull();
+  });
+
   test("while the viewer is unknown the row shows nothing, not the owner's own private workspace as another owner's", async () => {
     const fetchSpy = spyOn(globalThis, 'fetch').mockImplementation(() => new Promise(() => {}));
     try {

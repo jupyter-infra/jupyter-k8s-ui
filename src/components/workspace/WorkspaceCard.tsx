@@ -17,7 +17,7 @@ import {
   formatCpuCores,
   formatMemoryGiB,
 } from '../../utils';
-import { getAppTypeLogo } from '../icons/appTypeLogo';
+import { getAppTypeLogo, hasBrowserUI } from '../icons/appTypeLogo';
 import { OpenInVSCodeButton, CopySshCommandButton } from './RemoteAccess';
 import { strings, ACCELERATOR_LABELS } from '../../constants';
 import styles from './WorkspaceCard.module.css';
@@ -48,7 +48,7 @@ export function WorkspaceCard({ workspace }: WorkspaceCardProps) {
   const owner = getWorkspaceOwner(workspace);
   const ownerMatch = checkIsOwner(owner, user?.k8sUser);
 
-  const canOpen = workspaceStatus === 'Running' && accessURL && isOwnerOrPublic(workspace, user?.k8sUser);
+  const canOpen = workspaceStatus === 'Running' && accessURL && isOwnerOrPublic(workspace, user?.k8sUser) && hasBrowserUI(spec.appType);
   const sshClusterName = useSshClusterName(workspace);
   const isRunning = spec.desiredStatus === 'Running';
 

@@ -244,6 +244,12 @@ describe('WorkspaceCard SSH access', () => {
     expect(screen.getByRole('button', { name: /^open$/i })).toBeDefined();
   });
 
+  test('a VS Code workspace has Open in VS Code as its only open action, no web Open button', async () => {
+    await renderCard(sshWorkspace({ spec: { appType: 'vscode' } }));
+    expect(await screen.findByRole('link', { name: /open in vs code/i })).toBeDefined();
+    expect(screen.queryByRole('button', { name: /^open$/i })).toBeNull();
+  });
+
   test('a status without connectionTypes keeps the browser Open button only and asks nothing of the server', async () => {
     getClusterAccess.mockClear();
     await renderCard(makeWorkspace({ owner: 'alice' }));

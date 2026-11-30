@@ -1,6 +1,6 @@
 import { describe, test, expect, beforeEach } from 'bun:test';
 import { render, screen, cleanup } from '@testing-library/react';
-import { getAppTypeLogo } from './appTypeLogo';
+import { getAppTypeLogo, hasBrowserUI } from './appTypeLogo';
 
 // getAppTypeLogo is a lookup table with a non-obvious key transform (normalize: lowercase,
 // strip -/_/space). Each case here fails for a distinct reason: the branded SVG carries a
@@ -27,5 +27,17 @@ describe('getAppTypeLogo', () => {
 
   test.each([undefined, '', 'code-server', 'rstudio'])('unknown / unset appType %p falls back to the neutral icon', (appType) => {
     expect(hasBrandedLogo(appType)).toBe(false);
+  });
+});
+
+describe('hasBrowserUI', () => {
+  test.each([
+    ['vscode', false],
+    ['VS Code', false],
+    ['jupyterlab', true],
+    ['code-server', true],
+    [undefined, true],
+  ])('%p -> %p', (appType, expected) => {
+    expect(hasBrowserUI(appType)).toBe(expected);
   });
 });
