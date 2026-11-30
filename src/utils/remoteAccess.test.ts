@@ -31,6 +31,12 @@ describe('remoteAccessState', () => {
       makeWorkspace({ owner: 'alice', status: { accessURL: '', conditions: available, connectionTypes: ['web-ui', 'vscode-remote'] } }),
       'platform',
     ],
+    // The map keys the operator copies into the status are not case-checked; its pattern accepts both cases.
+    [
+      'an editor type in mixed case',
+      makeWorkspace({ owner: 'alice', status: { accessURL: '', conditions: available, connectionTypes: ['Kiro-remote'] } }),
+      'platform',
+    ],
     [
       'a field that lists the browser only',
       makeWorkspace({ owner: 'alice', status: { accessURL: '', conditions: available, connectionTypes: ['web-ui'] } }),

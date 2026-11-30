@@ -12,7 +12,7 @@ const REMOTE_HOME = '/home/jovyan';
 
 // The "{ide}-remote" connection types an editor reaches through its own handler, typically a plugin: hyphen-separated
 // alphanumeric segments ending in -remote, the operator's IsRemoteConnectionType rule.
-const REMOTE_TYPE_PATTERN = /^[a-z0-9]+(-[a-z0-9]+)*-remote$/;
+const REMOTE_TYPE_PATTERN = /^[a-zA-Z0-9]+(-[a-zA-Z0-9]+)*-remote$/;
 
 // What the detail page says about remote access. The operator writes connectionTypes only while the workspace
 // runs and clears it otherwise, so nothing is known about a workspace that is not Running. A status without the

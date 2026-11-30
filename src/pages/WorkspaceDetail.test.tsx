@@ -70,6 +70,14 @@ describe('WorkspaceDetail remote access row', () => {
     expect(screen.getByText('Remote access')).toBeDefined();
   });
 
+  test('while the cluster access answer is pending the row shows neither the link nor the command', async () => {
+    getClusterAccess.mockImplementationOnce(() => new Promise(() => {}));
+    await renderDetail(sshWorkspace());
+    expect(await screen.findByText('Remote access')).toBeDefined();
+    expect(screen.queryByRole('link', { name: /open in vs code/i })).toBeNull();
+    expect(screen.queryByText('kubectl workspace open test-ws -n team-b')).toBeNull();
+  });
+
   test('without the cluster access configuration the row carries the plugin command instead of the link', async () => {
     getClusterAccess.mockRejectedValueOnce(new ApiError('Cluster access configuration not available', 404));
     await renderDetail(sshWorkspace());
