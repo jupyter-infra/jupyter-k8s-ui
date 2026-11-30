@@ -1,40 +1,36 @@
-import { describe, test, expect, beforeEach, spyOn } from 'bun:test';
+import { describe, test, expect, beforeEach } from 'bun:test';
 import { renderHook, act } from '@testing-library/react';
-import { usePreferredEditor } from './usePreferredEditor';
+import { getPreferredEditor, setPreferredEditor, usePreferredEditor } from './usePreferredEditor';
 
 beforeEach(() => {
   localStorage.clear();
 });
 
 describe('usePreferredEditor', () => {
-  test('starts without a choice, remembers the editor per cluster, and honors a cluster name that arrives later', () => {
-    const { result, rerender } = renderHook(({ cluster }: { cluster: string | undefined }) => usePreferredEditor(cluster), {
-      initialProps: { cluster: undefined as string | undefined },
+  test('VS Code until chosen; a choice reaches every reader and this browser', () => {
+    const first = renderHook(() => usePreferredEditor());
+    const second = renderHook(() => usePreferredEditor());
+    expect(first.result.current).toBe('vscode');
+    act(() => setPreferredEditor('kiro'));
+    expect(first.result.current).toBe('kiro');
+    expect(second.result.current).toBe('kiro');
+    expect(localStorage.getItem('remote-editor')).toBe('kiro');
+    expect(getPreferredEditor()).toBe('kiro');
+  });
+
+  // A value this build does not know, from an older or newer build or a hand edit, reads as the default.
+  test('a stored value naming no known editor reads as VS Code', () => {
+    localStorage.setItem('remote-editor', 'zed');
+    const { result } = renderHook(() => usePreferredEditor());
+    expect(result.current).toBe('vscode');
+  });
+
+  test('a change made in another tab is picked up through the storage event', () => {
+    const { result } = renderHook(() => usePreferredEditor());
+    localStorage.setItem('remote-editor', 'cursor');
+    act(() => {
+      window.dispatchEvent(new Event('storage'));
     });
-    expect(result.current[0]).toBeUndefined();
-    rerender({ cluster: 'eks-demo' });
-    act(() => result.current[1]('kiro'));
-    expect(result.current[0]).toBe('kiro');
-    expect(localStorage.getItem('remote-editor:eks-demo')).toBe('kiro');
-    rerender({ cluster: 'other' });
-    expect(result.current[0]).toBeUndefined();
-  });
-
-  test('a stored value naming no known editor reads as no choice', () => {
-    localStorage.setItem('remote-editor:eks-demo', 'zed');
-    const { result } = renderHook(() => usePreferredEditor('eks-demo'));
-    expect(result.current[0]).toBeUndefined();
-  });
-
-  test('without a cluster name nothing is stored', () => {
-    const setItem = spyOn(localStorage, 'setItem');
-    try {
-      const { result } = renderHook(() => usePreferredEditor(undefined));
-      act(() => result.current[1]('cursor'));
-      expect(result.current[0]).toBeUndefined();
-      expect(setItem).not.toHaveBeenCalled();
-    } finally {
-      setItem.mockRestore();
-    }
+    expect(result.current).toBe('cursor');
   });
 });

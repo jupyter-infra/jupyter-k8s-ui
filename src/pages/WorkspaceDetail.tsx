@@ -17,7 +17,7 @@ import {
   formatMemoryGiB,
 } from '../utils';
 import { RemoteAccessValue } from '../components/workspace/RemoteAccess';
-import { OpenSplitButton } from '../components/workspace/OpenSplitButton';
+import { OpenPrimaryButton } from '../components/workspace/RemoteAccess';
 import { hasBrowserUI } from '../components/icons/appTypeLogo';
 import type { WorkspaceCondition } from '../types';
 import { strings, ACCELERATOR_LABELS } from '../constants';
@@ -146,7 +146,7 @@ export function WorkspaceDetail() {
                 {strings.workspace.start}
               </Button>
             ))}
-          <OpenSplitButton
+          <OpenPrimaryButton
             workspace={workspace}
             browser={Boolean(canOpen)}
             onOpenBrowser={handleOpen}

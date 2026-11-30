@@ -1,18 +1,31 @@
-import { useState } from 'react';
-import { isEditor, type Editor } from '../constants/editors';
+import { useSyncExternalStore } from 'react';
+import { DEFAULT_EDITOR, isEditor, type Editor } from '../constants/editors';
 
-// The editor the viewer last opened a workspace of this cluster with, kept in this browser.
-const storageKey = (clusterName: string) => `remote-editor:${clusterName}`;
+// The editor the viewer opens workspaces with, a setting of this browser chosen in the profile menu; VS Code until
+// chosen. Every reader re-renders on a change, in this tab through the listeners and in other tabs through the
+// storage event.
+const STORAGE_KEY = 'remote-editor';
+const listeners = new Set<() => void>();
 
-// Read on every render, so a cluster name that arrives after the first render is honored; a stored value naming no
-// known editor reads as none.
-export function usePreferredEditor(clusterName: string | undefined): [Editor | undefined, (editor: Editor) => void] {
-  const [, rerender] = useState(0);
-  const stored = clusterName === undefined ? null : localStorage.getItem(storageKey(clusterName));
-  const setEditor = (editor: Editor) => {
-    if (clusterName === undefined) return;
-    localStorage.setItem(storageKey(clusterName), editor);
-    rerender((n) => n + 1);
+export function getPreferredEditor(): Editor {
+  const stored = localStorage.getItem(STORAGE_KEY);
+  return isEditor(stored) ? stored : DEFAULT_EDITOR;
+}
+
+export function setPreferredEditor(editor: Editor): void {
+  localStorage.setItem(STORAGE_KEY, editor);
+  listeners.forEach((listener) => listener());
+}
+
+function subscribe(listener: () => void): () => void {
+  listeners.add(listener);
+  window.addEventListener('storage', listener);
+  return () => {
+    listeners.delete(listener);
+    window.removeEventListener('storage', listener);
   };
-  return [isEditor(stored) ? stored : undefined, setEditor];
+}
+
+export function usePreferredEditor(): Editor {
+  return useSyncExternalStore(subscribe, getPreferredEditor, getPreferredEditor);
 }

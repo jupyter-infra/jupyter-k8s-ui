@@ -1,12 +1,15 @@
 import { Button, Dialog, DialogActions, DialogContent, DialogTitle, Link, Stack, Typography } from '@mui/material';
+import type { ButtonProps } from '@mui/material';
+import { OpenInNew, Tune } from '@mui/icons-material';
 import type { Workspace } from '../../types';
 import { strings, EDITOR_INFO } from '../../constants';
 import type { Editor } from '../../constants';
-import { useRemoteAccess } from '../../api';
-import { editorOrder, editorRemoteLink, kubectlOpenCommand, sshAlias, sshCommand, sshConfigCommand } from '../../utils';
+import { usePreferredEditor } from '../../hooks';
+import { editorOrder, editorRemoteLink, kubectlOpenCommand, openActions, sshAlias, sshCommand, sshConfigCommand } from '../../utils';
+import { editorIcon, useRemoteAccessActions, type RemoteAccessActions } from './remoteAccessMenu';
 import type { RemoteAccessState } from '../../utils';
 import { NamespacedLink } from '../ui/NamespacedLink';
-import { CopyButton, CopyIconButton } from '../ui/CopyButton';
+import { CopyButton, CopyIconButton, CopyStatus } from '../ui/CopyButton';
 import styles from './RemoteAccess.module.css';
 
 const REMOTE_ACCESS_TEXT: Record<Exclude<RemoteAccessState, 'ssh'>, string> = {
@@ -16,16 +19,103 @@ const REMOTE_ACCESS_TEXT: Record<Exclude<RemoteAccessState, 'ssh'>, string> = {
   none: strings.remote.remoteAccessDisabled,
 };
 
-// The detail page's Remote access value: a copy button for the SSH command when the viewer may connect over SSH,
-// otherwise the reason there is no way in. Without an alias label the plugin command stands in, since the page
-// cannot build the alias. While the viewer's identity or the cluster access answer is still on its way the row stays
-// empty rather than painting a reason or the plugin command and swapping it afterwards.
+// The dialog and the copy announcement behind a set of controls, rendered once next to them.
+export function RemoteAccessOverlays({ workspace, actions }: { workspace: Workspace; actions: RemoteAccessActions }) {
+  return (
+    <>
+      {actions.clusterName !== undefined && (
+        <SetupDialog
+          open={actions.dialog !== null}
+          onClose={actions.closeDialog}
+          workspace={workspace}
+          clusterName={actions.clusterName}
+          editor={actions.dialog?.editor}
+        />
+      )}
+      <CopyStatus state={actions.copyState} />
+    </>
+  );
+}
+
+interface OpenPrimaryButtonProps {
+  workspace: Workspace;
+  // Whether the viewer can open the workspace in a browser now.
+  browser: boolean;
+  onOpenBrowser: () => void;
+  browserLabel: string;
+  size?: ButtonProps['size'];
+  variant?: ButtonProps['variant'];
+}
+
+// The workspace's native way in: the browser for an app with a browser UI, else the viewer's preferred editor. The
+// editor button is a link, so the browser hands the scheme to the desktop app; its click also opens the setup
+// dialog, since a page cannot tell whether the machine is set up. Nothing renders when the viewer has no way in.
+export function OpenPrimaryButton({ workspace, browser, onOpenBrowser, browserLabel, size, variant }: OpenPrimaryButtonProps) {
+  const actions = useRemoteAccessActions(workspace);
+  const { primary } = openActions({ browser, ssh: actions.alias !== undefined, editors: actions.editors });
+  if (primary === undefined) return null;
+  if (primary.kind === 'browser') {
+    return (
+      <Button size={size} variant={variant} color="primary" startIcon={<OpenInNew fontSize="small" />} onClick={onOpenBrowser}>
+        {browserLabel}
+      </Button>
+    );
+  }
+  if (actions.alias === undefined) return null;
+  return (
+    <>
+      <Button
+        component="a"
+        href={editorRemoteLink(primary.editor, actions.alias)}
+        onClick={() => actions.openDialog(primary.editor)}
+        size={size}
+        variant={variant}
+        color="primary"
+        startIcon={editorIcon(primary.editor)}
+      >
+        {strings.remote.openIn(EDITOR_INFO[primary.editor].name)}
+      </Button>
+      <RemoteAccessOverlays workspace={workspace} actions={actions} />
+    </>
+  );
+}
+
+// The detail page's Remote access value: every editor as a link, the copy and the setup entries when the viewer may
+// connect over SSH, otherwise the reason there is no way in. Without an alias label the plugin command stands in,
+// since the page cannot build the alias. While the viewer's identity or the cluster access answer is still on its way
+// the row stays empty rather than painting a reason or the plugin command and swapping it afterwards.
 export function RemoteAccessValue({ workspace }: { workspace: Workspace }) {
-  const { state, clusterName, isLoading } = useRemoteAccess(workspace);
-  if (isLoading) return null;
-  if (state !== 'ssh') return <>{REMOTE_ACCESS_TEXT[state]}</>;
-  if (clusterName === undefined) return <CommandBlock command={kubectlOpenCommand(workspace)} className={styles.commandFull} />;
-  return <CopyButton text={sshCommand(sshAlias(workspace, clusterName))} label={strings.remote.copySsh} size="small" variant="outlined" />;
+  const actions = useRemoteAccessActions(workspace);
+  if (actions.isLoading) return null;
+  if (actions.state !== 'ssh') return <>{REMOTE_ACCESS_TEXT[actions.state]}</>;
+  if (actions.clusterName === undefined) return <CommandBlock command={kubectlOpenCommand(workspace)} className={styles.commandFull} />;
+  const alias = sshAlias(workspace, actions.clusterName);
+  return (
+    <Stack alignItems="flex-end" gap={0.5}>
+      <Typography variant="body2" component="span">
+        {strings.remote.rowOpenIn}{' '}
+        {actions.editors.map((editor, index) => (
+          <span key={editor}>
+            {index > 0 && ` ${strings.remote.separator} `}
+            <Link
+              href={editorRemoteLink(editor, alias)}
+              aria-label={strings.remote.openIn(EDITOR_INFO[editor].name)}
+              onClick={() => actions.openDialog(editor)}
+            >
+              {EDITOR_INFO[editor].name}
+            </Link>
+          </span>
+        ))}
+      </Typography>
+      <Stack direction="row" gap={0.5} flexWrap="wrap" justifyContent="flex-end">
+        <CopyButton text={sshCommand(alias)} label={strings.remote.copySsh} size="small" />
+        <Button size="small" startIcon={<Tune fontSize="small" />} onClick={() => actions.openDialog()}>
+          {strings.remote.setup}
+        </Button>
+      </Stack>
+      <RemoteAccessOverlays workspace={workspace} actions={actions} />
+    </Stack>
+  );
 }
 
 export function CommandBlock({ command, className }: { command: string; className?: string }) {
@@ -43,17 +133,17 @@ interface SetupDialogProps {
   workspace: Workspace;
   // The label of the viewer's SSH entry, the cluster name the Kubectl Access page is configured with.
   clusterName: string;
-  // The editor the viewer clicked; undefined when the dialog was opened from the setup entry of the menu.
+  // The editor the viewer clicked; undefined when the dialog was opened from the setup entry.
   editor: Editor | undefined;
-  onOpenEditor: (editor: Editor) => void;
 }
 
 // The setup steps a page cannot check: the editor, kubectl, the plugin, the SSH entry. The editor the viewer
-// clicked comes first in the editor list and names the title and the final button.
-export function SetupDialog({ open, onClose, workspace, clusterName, editor, onOpenEditor }: SetupDialogProps) {
+// clicked, or else the preferred one, comes first in the editor list and names the title and the final button.
+export function SetupDialog({ open, onClose, workspace, clusterName, editor }: SetupDialogProps) {
+  const preferred = usePreferredEditor();
   const alias = sshAlias(workspace, clusterName);
-  const editors = editorOrder(editor);
-  const target = editor ?? editors[0];
+  const editors = editorOrder(editor ?? preferred);
+  const target = editor ?? preferred;
   const targetName = EDITOR_INFO[target].name;
   return (
     <Dialog open={open} onClose={onClose} maxWidth="sm" fullWidth>
@@ -109,12 +199,15 @@ export function SetupDialog({ open, onClose, workspace, clusterName, editor, onO
         <Typography variant="caption" color="text.secondary" component="p" sx={{ mt: 2 }}>
           {strings.remote.aliasNote(clusterName)}
         </Typography>
+        <Typography variant="caption" color="text.secondary" component="p" sx={{ mt: 1 }}>
+          {strings.remote.preferenceHint}
+        </Typography>
       </DialogContent>
       <DialogActions sx={{ px: 3, pb: 2 }}>
         <Button onClick={onClose} variant="outlined">
           {strings.common.close}
         </Button>
-        <Button component="a" href={editorRemoteLink(target, alias)} onClick={() => onOpenEditor(target)} variant="contained">
+        <Button component="a" href={editorRemoteLink(target, alias)} variant="contained">
           {strings.remote.openIn(targetName)}
         </Button>
       </DialogActions>

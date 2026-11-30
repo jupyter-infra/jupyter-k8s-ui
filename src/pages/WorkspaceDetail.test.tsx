@@ -3,6 +3,7 @@ import { render, screen, cleanup, act, fireEvent } from '@testing-library/react'
 import { Routes, Route } from 'react-router-dom';
 import { TestProviders, makeWorkspace, makeQueryClient, makeClusterAccess } from '../test-utils';
 import { ApiError } from '../api/auth-interceptor';
+import { setPreferredEditor } from '../hooks';
 import type { Workspace } from '../types';
 
 const getClusterAccess = mock(async () => makeClusterAccess());
@@ -58,33 +59,45 @@ async function renderDetail(ws: Workspace, { viewerKnown = true, queryClient = m
 
 beforeEach(() => {
   cleanup();
+  localStorage.clear();
 });
 
 describe('WorkspaceDetail remote access row', () => {
-  test('a browser app with the SSH route: Open workspace with the editor menu in the header, the copy button in the row', async () => {
+  test('a browser app with the SSH route: Open workspace in the header; the row links every editor, copies the command and opens the setup', async () => {
     await renderDetail(sshWorkspace());
-    expect(await screen.findByRole('button', { name: 'Copy SSH command' })).toBeDefined();
-    expect(screen.getByRole('button', { name: /open workspace/i })).toBeDefined();
-    const arrow = screen.getByRole('button', { name: /more ways to open/i });
-    expect(screen.queryByRole('link', { name: /open in/i })).toBeNull();
+    expect(await screen.findByRole('button', { name: /open workspace/i })).toBeDefined();
+    const links = screen.getAllByRole('link', { name: /^open in /i }).map((link) => [link.getAttribute('aria-label'), link.getAttribute('href')]);
+    expect(links).toEqual([
+      ['Open in VS Code', 'vscode://vscode-remote/ssh-remote+test-ws.team-b.eks-demo.jk8s/home/jovyan?windowId=_blank'],
+      ['Open in Cursor', 'cursor://vscode-remote/ssh-remote+test-ws.team-b.eks-demo.jk8s/home/jovyan?windowId=_blank'],
+      ['Open in Kiro', 'kiro://vscode-remote/ssh-remote+test-ws.team-b.eks-demo.jk8s/home/jovyan?windowId=_blank'],
+    ]);
+    expect(screen.getByRole('button', { name: 'Copy SSH command' })).toBeDefined();
     await act(async () => {
-      fireEvent.click(arrow);
+      fireEvent.click(screen.getByRole('button', { name: 'Set up remote access…' }));
     });
-    expect(screen.getByRole('menuitem', { name: 'Open in VS Code' }).getAttribute('href')).toBe(
-      'vscode://vscode-remote/ssh-remote+test-ws.team-b.eks-demo.jk8s/home/jovyan?windowId=_blank',
-    );
-    expect(screen.getByRole('menuitem', { name: 'Open in Cursor' })).toBeDefined();
-    expect(screen.getByRole('menuitem', { name: 'Open in Kiro' })).toBeDefined();
+    expect(screen.getByRole('heading', { name: 'Set up remote access' })).toBeDefined();
   });
 
-  test('a VS Code workspace: Open in VS Code is the primary link in the header, no Open workspace button', async () => {
+  test('a VS Code workspace: Open in VS Code is the primary link in the header, no Open workspace button; Cursor when the viewer prefers it', async () => {
     const ws = sshWorkspace();
     ws.spec.appType = 'vscode';
     await renderDetail(ws);
-    const primary = await screen.findByRole('link', { name: 'Open in VS Code' });
-    expect(primary.getAttribute('href')).toBe('vscode://vscode-remote/ssh-remote+test-ws.team-b.eks-demo.jk8s/home/jovyan?windowId=_blank');
+    // The header's primary and the row's VS Code link share the name; the header comes first in the document.
+    const vscodeLinks = await screen.findAllByRole('link', { name: 'Open in VS Code' });
+    expect(vscodeLinks).toHaveLength(2);
+    expect(vscodeLinks[0]?.getAttribute('href')).toBe('vscode://vscode-remote/ssh-remote+test-ws.team-b.eks-demo.jk8s/home/jovyan?windowId=_blank');
     expect(screen.queryByRole('button', { name: /open workspace/i })).toBeNull();
-    expect(screen.getAllByRole('link', { name: /open in/i })).toHaveLength(1);
+    await act(async () => {
+      setPreferredEditor('cursor');
+    });
+    // The header's primary and the row's first link both name Cursor now.
+    const cursorLinks = screen.getAllByRole('link', { name: 'Open in Cursor' });
+    expect(cursorLinks).toHaveLength(2);
+    expect(cursorLinks.map((link) => link.getAttribute('href'))).toEqual(
+      Array(2).fill('cursor://vscode-remote/ssh-remote+test-ws.team-b.eks-demo.jk8s/home/jovyan?windowId=_blank'),
+    );
+    expect(screen.getAllByRole('link', { name: /^open in /i })[1]).toBe(cursorLinks[1]!);
   });
 
   test("while the viewer is unknown the row shows nothing, not the owner's own private workspace as another owner's", async () => {

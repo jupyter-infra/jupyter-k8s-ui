@@ -18,7 +18,8 @@ import {
   formatMemoryGiB,
 } from '../../utils';
 import { getAppTypeLogo, hasBrowserUI } from '../icons/appTypeLogo';
-import { OpenSplitButton } from './OpenSplitButton';
+import { OpenPrimaryButton, RemoteAccessOverlays } from './RemoteAccess';
+import { remoteAccessMenuItems, useRemoteAccessActions } from './remoteAccessMenu';
 import { strings, ACCELERATOR_LABELS } from '../../constants';
 import styles from './WorkspaceCard.module.css';
 
@@ -49,6 +50,7 @@ export function WorkspaceCard({ workspace }: WorkspaceCardProps) {
   const ownerMatch = checkIsOwner(owner, user?.k8sUser);
 
   const canOpen = workspaceStatus === 'Running' && accessURL && isOwnerOrPublic(workspace, user?.k8sUser) && hasBrowserUI(spec.appType);
+  const remote = useRemoteAccessActions(workspace);
   const isRunning = spec.desiredStatus === 'Running';
 
   const handleOpen = () => {
@@ -151,14 +153,7 @@ export function WorkspaceCard({ workspace }: WorkspaceCardProps) {
           <Button size="small" startIcon={<Info fontSize="small" />} onClick={handleViewDetails} color="secondary">
             {strings.workspace.details}
           </Button>
-          <OpenSplitButton
-            workspace={workspace}
-            browser={Boolean(canOpen)}
-            onOpenBrowser={handleOpen}
-            browserLabel={strings.workspace.open}
-            size="small"
-            variant="text"
-          />
+          <OpenPrimaryButton workspace={workspace} browser={Boolean(canOpen)} onOpenBrowser={handleOpen} browserLabel={strings.workspace.open} size="small" />
           {canEdit && (
             <Button size="small" startIcon={<Edit fontSize="small" />} onClick={handleEdit} color="secondary">
               {strings.workspace.edit}
@@ -207,7 +202,9 @@ export function WorkspaceCard({ workspace }: WorkspaceCardProps) {
               </Typography>
             </MenuItem>
           )}
+          {remoteAccessMenuItems(remote, Boolean(canOpen), handleMenuClose)}
         </Menu>
+        <RemoteAccessOverlays workspace={workspace} actions={remote} />
       </Card>
 
       {ownerMatch && (

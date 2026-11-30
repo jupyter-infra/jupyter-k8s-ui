@@ -14,6 +14,7 @@ export interface EditorInfo {
 
 // Default order; the first entry is the editor offered before the viewer has chosen one.
 export const EDITORS: readonly Editor[] = ['vscode', 'cursor', 'kiro'];
+export const DEFAULT_EDITOR: Editor = 'vscode';
 
 export const EDITOR_INFO: Record<Editor, EditorInfo> = {
   vscode: {

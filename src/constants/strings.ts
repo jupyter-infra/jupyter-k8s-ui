@@ -245,7 +245,10 @@ export const strings = {
   // in the component from the fragments around the link text.
   remote: {
     openIn: (editor: string) => `Open in ${editor}`,
-    moreWaysToOpen: 'More ways to open',
+    rowOpenIn: 'Open in',
+    separator: '·',
+    editorPreference: 'Editor for remote access',
+    preferenceHint: 'Prefer Cursor or Kiro? Choose it under your profile menu.',
     copySsh: 'Copy SSH command',
     setup: 'Set up remote access…',
     setupTitle: 'Set up remote access',
@@ -257,7 +260,7 @@ export const strings = {
     dialogIntro: (editor: string) =>
       `${editor} opens this workspace over SSH through the kubectl-workspace plugin. If ${editor} did not open, set up this machine once, then use Open in ${editor} below.`,
     setupIntro:
-      'Desktop editors open this workspace over SSH through the kubectl-workspace plugin. Set up this machine once, then open the workspace from the Open menu.',
+      'Desktop editors open this workspace over SSH through the kubectl-workspace plugin. Set up this machine once, then open the workspace with its Open button or from its menu.',
     stepEditorBefore: 'Install',
     stepEditorExtension: 'and its',
     stepExtensionLink: 'Remote - SSH extension',
