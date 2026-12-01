@@ -298,6 +298,17 @@ describe('WorkspaceCard open controls', () => {
     ]);
   });
 
+  test('a click on the primary editor link opens the dialog for VS Code, whose open command names no editor', async () => {
+    await renderCard(vscodeWorkspace());
+    const primary = await screen.findByRole('link', { name: 'Open in VS Code' });
+    await act(async () => {
+      fireEvent.click(primary);
+    });
+    const dialog = screen.getByRole('dialog');
+    expect(within(dialog).getByRole('heading', { name: 'Open in VS Code' })).toBeDefined();
+    expect(within(dialog).getByText('kubectl workspace open test-ws -n default')).toBeDefined();
+  });
+
   test('an editor entry opens the dialog named after it, with its download link and its Remote-SSH extension first', async () => {
     await renderCard(vscodeWorkspace());
     expect(screen.getByRole('link', { name: 'Open in VS Code' })).toBeDefined();

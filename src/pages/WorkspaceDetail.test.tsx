@@ -77,6 +77,15 @@ describe('WorkspaceDetail remote access row', () => {
     expect(screen.getByRole('heading', { name: 'Set up remote access' })).toBeDefined();
   });
 
+  test("a click on one of the row's editor links opens the dialog for that editor", async () => {
+    await renderDetail(sshWorkspace());
+    const link = await screen.findByRole('link', { name: 'Open in Cursor' });
+    await act(async () => {
+      fireEvent.click(link);
+    });
+    expect(screen.getByRole('heading', { name: 'Open in Cursor' })).toBeDefined();
+  });
+
   test('a VS Code workspace: Open in VS Code is the primary link in the header, no Open workspace button', async () => {
     const ws = sshWorkspace();
     ws.spec.appType = 'vscode';
