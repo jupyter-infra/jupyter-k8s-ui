@@ -1,7 +1,5 @@
-// The desktop editors that open a workspace over SSH through the kubectl-workspace plugin. The open menu, the setup
-// dialog and the links all read this list, so adding an editor is one entry here.
-
-export type Editor = 'vscode' | 'cursor' | 'kiro';
+// The desktop editors that open a workspace over SSH through the kubectl-workspace plugin, in the order the controls
+// offer them. The open menu, the setup dialog and the links all read this list, so adding an editor is one entry here.
 
 export interface EditorInfo {
   name: string;
@@ -13,12 +11,7 @@ export interface EditorInfo {
   extension: { id: string; url?: string };
 }
 
-// The order the controls offer them in.
-export const EDITORS: readonly Editor[] = ['vscode', 'cursor', 'kiro'];
-// The primary of an app without a browser UI, and the editor the setup dialog opens when none was clicked.
-export const DEFAULT_EDITOR: Editor = 'vscode';
-
-export const EDITOR_INFO: Record<Editor, EditorInfo> = {
+const editors = {
   vscode: {
     name: 'VS Code',
     scheme: 'vscode',
@@ -32,4 +25,10 @@ export const EDITOR_INFO: Record<Editor, EditorInfo> = {
     downloadUrl: 'https://kiro.dev/',
     extension: { id: 'jeanp413.open-remote-ssh', url: 'https://open-vsx.org/extension/jeanp413/open-remote-ssh' },
   },
-};
+} satisfies Record<string, EditorInfo>;
+
+export type Editor = keyof typeof editors;
+export const EDITOR_INFO: Record<Editor, EditorInfo> = editors;
+export const EDITORS: readonly Editor[] = Object.keys(editors) as Editor[];
+// The primary of an app without a browser UI, and the editor the setup dialog opens when none was clicked.
+export const DEFAULT_EDITOR: Editor = 'vscode';
