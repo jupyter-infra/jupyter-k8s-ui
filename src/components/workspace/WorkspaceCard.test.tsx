@@ -322,7 +322,7 @@ describe('WorkspaceCard open controls', () => {
     expect(within(dialog).getByRole('link', { name: 'Open in Kiro' }).getAttribute('href')).toBe(KIRO);
     expect(within(dialog).getByText('kubectl workspace ssh-config --write --context eks-demo --cluster-name eks-demo')).toBeDefined();
     expect(within(dialog).getByText('ssh test-ws.default.eks-demo.jk8s')).toBeDefined();
-    expect(within(dialog).getByText('kubectl workspace open test-ws -n default')).toBeDefined();
+    expect(within(dialog).getByText('kubectl workspace open test-ws -n default --editor kiro')).toBeDefined();
   });
 
   test('Space on an editor entry acts as a click does, as on every other entry of the menu', async () => {

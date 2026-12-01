@@ -188,7 +188,7 @@ export function SetupDialog({ open, onClose, workspace, clusterName, editor }: S
             <Typography variant="body2" sx={{ mt: 1.5, mb: 0.75 }}>
               {strings.remote.stepOpenCommand}
             </Typography>
-            <CommandBlock command={kubectlOpenCommand(workspace)} />
+            <CommandBlock command={kubectlOpenCommand(workspace, editor)} />
           </li>
         </ol>
         <Typography variant="caption" color="text.secondary" component="p" sx={{ mt: 2 }}>

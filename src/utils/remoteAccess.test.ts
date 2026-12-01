@@ -111,6 +111,15 @@ describe('alias and commands', () => {
     expect(sshConfigCommand('eks-demo')).toBe('kubectl workspace ssh-config --write --context eks-demo --cluster-name eks-demo');
     expect(kubectlOpenCommand(workspace)).toBe('kubectl workspace open my.ws -n team-b');
   });
+
+  // The plugin's open launches VS Code by default, so only another editor is named.
+  test.each([
+    ['vscode', 'kubectl workspace open my.ws -n team-b'],
+    ['cursor', 'kubectl workspace open my.ws -n team-b --editor cursor'],
+    ['kiro', 'kubectl workspace open my.ws -n team-b --editor kiro'],
+  ] as const)('the open command for a dialog named after %s', (editor, command) => {
+    expect(kubectlOpenCommand(workspace, editor)).toBe(command);
+  });
 });
 
 describe('editorOrder', () => {
