@@ -1,4 +1,4 @@
-// App-type registry — maps a template's `spec.appType` to its brand logo and to whether its
+// App-type registry: maps a template's `spec.appType` to its brand logo and to whether its
 // workspaces serve a browser UI.
 //
 // Derives the card icon from the *appType* (a stable, semantic field) rather than the

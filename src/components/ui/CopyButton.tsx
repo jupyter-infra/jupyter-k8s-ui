@@ -31,33 +31,6 @@ function CopyStatus({ state }: { state: CopyState }) {
   );
 }
 
-// How long a copy toast stays up, long enough to read its sentence; a button's own icon needs only a glance.
-export const COPY_TOAST_MS = 4000;
-
-interface CopyToastProps {
-  state: CopyState;
-  // What the toast says for each outcome, naming what was copied.
-  copied: string;
-  failed: string;
-}
-
-// The outcome of a copy whose control is gone when it lands, such as a menu entry that closes on the click. The
-// toast sits in a live region that is always mounted, so screen readers announce its text when it appears.
-export function CopyToast({ state, copied, failed }: CopyToastProps) {
-  // The last outcome keeps the text through the closing transition.
-  const [last, setLast] = useState<CopyState>(state);
-  if (state !== 'idle' && state !== last) setLast(state);
-  return (
-    // In a portal: an ancestor with a transform, such as a card on hover, would anchor the fixed toast to itself.
-    <Portal>
-      <div role="status">
-        {/* The content's default role is alert, a second live region inside this one. */}
-        <Snackbar open={state !== 'idle'} message={last === 'failed' ? failed : copied} slotProps={{ content: { role: 'presentation' } }} />
-      </div>
-    </Portal>
-  );
-}
-
 export function CopyIconButton({ text, label }: CopyProps) {
   const [state, copy] = useCopyToClipboard();
   const outcome = copyOutcome(state);
@@ -89,5 +62,32 @@ export function CopyButton({ text, label, size, variant }: CopyProps & Pick<Butt
       </Button>
       <CopyStatus state={state} />
     </>
+  );
+}
+
+// How long a copy toast stays up, long enough to read its sentence; a button's own icon needs only a glance.
+export const COPY_TOAST_MS = 4000;
+
+interface CopyToastProps {
+  state: CopyState;
+  // What the toast says for each outcome, naming what was copied.
+  copied: string;
+  failed: string;
+}
+
+// The outcome of a copy whose control is gone when it lands, such as a menu entry that closes on the click. The
+// toast sits in a live region that is always mounted, so screen readers announce its text when it appears.
+export function CopyToast({ state, copied, failed }: CopyToastProps) {
+  // The last outcome keeps the text through the closing transition.
+  const [last, setLast] = useState<CopyState>(state);
+  if (state !== 'idle' && state !== last) setLast(state);
+  return (
+    // In a portal: an ancestor with a transform, such as a card on hover, would anchor the fixed toast to itself.
+    <Portal>
+      <div role="status">
+        {/* The content's default role is alert, a second live region inside this one. */}
+        <Snackbar open={state !== 'idle'} message={last === 'failed' ? failed : copied} slotProps={{ content: { role: 'presentation' } }} />
+      </div>
+    </Portal>
   );
 }
