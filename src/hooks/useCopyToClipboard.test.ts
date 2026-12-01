@@ -57,4 +57,35 @@ describe('useCopyToClipboard', () => {
       delete (document as { execCommand?: unknown }).execCommand;
     }
   });
+
+  test('the selection fallback copies exactly the text, removes its node and puts the selection back', async () => {
+    Object.defineProperty(navigator, 'clipboard', { value: undefined, configurable: true });
+    const selection = document.getSelection()!;
+    const selected = document.createElement('p');
+    selected.textContent = 'selected by the user';
+    document.body.appendChild(selected);
+    const range = document.createRange();
+    range.selectNodeContents(selected);
+    selection.removeAllRanges();
+    selection.addRange(range);
+    let copied = '';
+    const execCommand = () => {
+      copied = selection.toString();
+      return true;
+    };
+    Object.defineProperty(document, 'execCommand', { value: execCommand, configurable: true });
+    try {
+      const { result, unmount } = renderHook(() => useCopyToClipboard(20));
+      await act(() => result.current[1]('ssh ws.ns.cluster.jk8s'));
+      expect(copied).toBe('ssh ws.ns.cluster.jk8s');
+      expect(document.querySelectorAll('pre').length).toBe(0);
+      expect(selection.toString()).toBe('selected by the user');
+      unmount();
+    } finally {
+      selection.removeAllRanges();
+      selected.remove();
+      delete (navigator as { clipboard?: unknown }).clipboard;
+      delete (document as { execCommand?: unknown }).execCommand;
+    }
+  });
 });

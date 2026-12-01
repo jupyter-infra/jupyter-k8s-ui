@@ -346,7 +346,7 @@ describe('WorkspaceCard open controls', () => {
       fireEvent.keyDown(screen.getByRole('menuitem', { name: 'Open in Cursor' }), { key: ' ' });
     });
     expect(within(screen.getByRole('dialog')).getByRole('heading', { name: 'Open in Cursor' })).toBeDefined();
-    expect(screen.queryByRole('menu') === null).toBe(true);
+    await waitFor(() => expect(screen.queryByRole('menu', { hidden: true }) === null).toBe(true));
   });
 
   test('the setup entry opens the dialog under its own title, to open with VS Code', async () => {
@@ -358,6 +358,7 @@ describe('WorkspaceCard open controls', () => {
     const dialog = screen.getByRole('dialog');
     expect(within(dialog).getByRole('heading', { name: 'Set up remote access' })).toBeDefined();
     expect(within(dialog).getByRole('link', { name: 'Open in VS Code' }).getAttribute('href')).toBe(VSCODE);
+    await waitFor(() => expect(screen.queryByRole('menu', { hidden: true }) === null).toBe(true));
   });
 
   test('a dialog open while the workspace stops stays closed once the workspace runs again', async () => {
