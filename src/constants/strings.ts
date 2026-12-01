@@ -262,9 +262,9 @@ export const strings = {
     setupIntro:
       'Desktop editors open this workspace over SSH through the kubectl-workspace plugin. Set up this machine once, then open the workspace with its Open button or from its menu.',
     stepEditorBefore: 'Install',
-    stepEditorExtension: 'and its',
-    stepExtensionLink: 'Remote - SSH extension',
     stepEditorLast: 'or',
+    stepExtensionBefore: 'Each needs its Remote-SSH extension:',
+    stepExtensionFor: 'for',
     stepKubectlBefore: 'Configure kubectl for this cluster from the',
     stepKubectlLink: 'Kubectl Access page',
     stepPluginBefore: 'Install the kubectl-workspace plugin from its',

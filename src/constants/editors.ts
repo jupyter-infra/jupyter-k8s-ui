@@ -8,8 +8,9 @@ export interface EditorInfo {
   // The URL scheme the editor registers for its Remote-SSH link, `<scheme>://vscode-remote/ssh-remote+<alias>/...`.
   scheme: string;
   downloadUrl: string;
-  // The Remote - SSH extension, for an editor that installs it separately from the editor itself.
-  extensionUrl?: string;
+  // The editor's Remote-SSH extension, installed separately from the editor: its identifier in the editor's
+  // extension gallery, and its page where the gallery has a public one.
+  extension: { id: string; url?: string };
 }
 
 // The order the controls offer them in; the first is the primary for an app without a browser UI.
@@ -21,8 +22,13 @@ export const EDITOR_INFO: Record<Editor, EditorInfo> = {
     name: 'VS Code',
     scheme: 'vscode',
     downloadUrl: 'https://code.visualstudio.com/',
-    extensionUrl: 'https://marketplace.visualstudio.com/items?itemName=ms-vscode-remote.remote-ssh',
+    extension: { id: 'ms-vscode-remote.remote-ssh', url: 'https://marketplace.visualstudio.com/items?itemName=ms-vscode-remote.remote-ssh' },
   },
-  cursor: { name: 'Cursor', scheme: 'cursor', downloadUrl: 'https://cursor.com/' },
-  kiro: { name: 'Kiro', scheme: 'kiro', downloadUrl: 'https://kiro.dev/' },
+  cursor: { name: 'Cursor', scheme: 'cursor', downloadUrl: 'https://cursor.com/', extension: { id: 'anysphere.remote-ssh' } },
+  kiro: {
+    name: 'Kiro',
+    scheme: 'kiro',
+    downloadUrl: 'https://kiro.dev/',
+    extension: { id: 'jeanp413.open-remote-ssh', url: 'https://open-vsx.org/extension/jeanp413/open-remote-ssh' },
+  },
 };

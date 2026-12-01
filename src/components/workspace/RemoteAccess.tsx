@@ -148,6 +148,10 @@ export function SetupDialog({ open, onClose, workspace, clusterName, editor }: S
               {strings.remote.stepEditorBefore}{' '}
               {editors.map((id, index) => (
                 <EditorMention key={id} editor={id} position={index === 0 ? 'first' : index === editors.length - 1 ? 'last' : 'middle'} />
+              ))}{' '}
+              {strings.remote.stepExtensionBefore}{' '}
+              {editors.map((id, index) => (
+                <ExtensionMention key={id} editor={id} last={index === editors.length - 1} />
               ))}
             </Typography>
           </li>
@@ -202,8 +206,8 @@ export function SetupDialog({ open, onClose, workspace, clusterName, editor }: S
   );
 }
 
-// One editor in the install sentence: its download link, its Remote - SSH extension link when it installs that
-// separately, and the separator its position calls for ("VS Code and its Remote - SSH extension, Cursor, or Kiro.").
+// One editor in the install sentence: its download link and the separator its position calls for
+// ("VS Code, Cursor, or Kiro.").
 function EditorMention({ editor, position }: { editor: Editor; position: 'first' | 'middle' | 'last' }) {
   const info = EDITOR_INFO[editor];
   return (
@@ -212,15 +216,26 @@ function EditorMention({ editor, position }: { editor: Editor; position: 'first'
       <Link href={info.downloadUrl} target="_blank" rel="noopener">
         {info.name}
       </Link>
-      {info.extensionUrl && (
-        <>
-          {` ${strings.remote.stepEditorExtension} `}
-          <Link href={info.extensionUrl} target="_blank" rel="noopener">
-            {strings.remote.stepExtensionLink}
-          </Link>
-        </>
-      )}
       {position === 'last' ? '.' : ', '}
+    </>
+  );
+}
+
+// One editor's Remote-SSH extension in the install step: its identifier, linked where its gallery has a public page.
+function ExtensionMention({ editor, last }: { editor: Editor; last: boolean }) {
+  const { name, extension } = EDITOR_INFO[editor];
+  const id = <code className={styles.inlineCode}>{extension.id}</code>;
+  return (
+    <>
+      {extension.url ? (
+        <Link href={extension.url} target="_blank" rel="noopener">
+          {id}
+        </Link>
+      ) : (
+        id
+      )}
+      {` ${strings.remote.stepExtensionFor} ${name}`}
+      {last ? '.' : ', '}
     </>
   );
 }

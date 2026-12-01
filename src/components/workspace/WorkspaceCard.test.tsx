@@ -298,7 +298,7 @@ describe('WorkspaceCard open controls', () => {
     ]);
   });
 
-  test('an editor entry opens the dialog named after it with its download link first', async () => {
+  test('an editor entry opens the dialog named after it, with its download link and its Remote-SSH extension first', async () => {
     await renderCard(vscodeWorkspace());
     expect(screen.getByRole('link', { name: 'Open in VS Code' })).toBeDefined();
     await openKebab();
@@ -310,12 +310,15 @@ describe('WorkspaceCard open controls', () => {
     const links = within(dialog)
       .getAllByRole('link')
       .map((link) => [link.textContent, link.getAttribute('href')]);
-    expect(links.slice(0, 4)).toEqual([
+    expect(links.slice(0, 5)).toEqual([
       ['Kiro', 'https://kiro.dev/'],
       ['VS Code', 'https://code.visualstudio.com/'],
-      ['Remote - SSH extension', 'https://marketplace.visualstudio.com/items?itemName=ms-vscode-remote.remote-ssh'],
       ['Cursor', 'https://cursor.com/'],
+      ['jeanp413.open-remote-ssh', 'https://open-vsx.org/extension/jeanp413/open-remote-ssh'],
+      ['ms-vscode-remote.remote-ssh', 'https://marketplace.visualstudio.com/items?itemName=ms-vscode-remote.remote-ssh'],
     ]);
+    // Cursor's gallery has no public page, so its extension is named without a link.
+    expect(within(dialog).getByText('anysphere.remote-ssh').closest('a') === null).toBe(true);
     expect(within(dialog).getByRole('link', { name: 'Open in Kiro' }).getAttribute('href')).toBe(KIRO);
     expect(within(dialog).getByText('kubectl workspace ssh-config --write --context eks-demo --cluster-name eks-demo')).toBeDefined();
     expect(within(dialog).getByText('ssh test-ws.default.eks-demo.jk8s')).toBeDefined();
