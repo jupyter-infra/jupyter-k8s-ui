@@ -23,9 +23,11 @@ export type RemoteAccessState = 'pending' | 'ssh' | 'ownerOnly' | 'platform' | '
 export function remoteAccessState(workspace: Workspace, k8sUser: string | null | undefined): RemoteAccessState {
   if (getWorkspaceStatus(workspace) !== 'Running') return 'pending';
   const types = workspace.status?.connectionTypes ?? [];
-  if (types.includes(SSH_CONNECTION_TYPE)) return isOwnerOrPublic(workspace, k8sUser) ? 'ssh' : 'ownerOnly';
-  if (types.some((type) => REMOTE_TYPE_PATTERN.test(type))) return 'platform';
-  return 'none';
+  const ssh = types.includes(SSH_CONNECTION_TYPE);
+  if (!ssh && !types.some((type) => REMOTE_TYPE_PATTERN.test(type))) return 'none';
+  // The operator authorizes the viewer before it looks at the connection type, so either route is the owner's.
+  if (!isOwnerOrPublic(workspace, k8sUser)) return 'ownerOnly';
+  return ssh ? 'ssh' : 'platform';
 }
 
 // Beyond 63 characters the plugin refuses the cluster name as the alias label, and the user installs the entry

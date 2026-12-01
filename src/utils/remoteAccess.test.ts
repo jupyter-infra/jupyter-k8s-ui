@@ -42,6 +42,15 @@ describe('remoteAccessState', () => {
       makeWorkspace({ owner: 'alice', status: { accessURL: '', conditions: available, connectionTypes: ['web-ui', 'vscode-remote'] } }),
       'platform',
     ],
+    [
+      'another viewer of an OwnerOnly one that lists only an editor type',
+      makeWorkspace({
+        owner: 'bob',
+        spec: { accessType: 'OwnerOnly' },
+        status: { accessURL: '', conditions: available, connectionTypes: ['web-ui', 'vscode-remote'] },
+      }),
+      'ownerOnly',
+    ],
     // The map keys the operator copies into the status are not case-checked; its pattern accepts both cases.
     [
       'an editor type in mixed case',
