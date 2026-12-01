@@ -124,19 +124,18 @@ describe('editorOrder', () => {
 });
 
 describe('openActions', () => {
-  test('a browser app with the SSH route: the browser is primary, every editor is in the menu in order', () => {
-    expect(openActions({ browser: true, ssh: true })).toEqual({ primary: { kind: 'browser' }, editors: ['vscode', 'cursor', 'kiro'] });
-  });
-
-  test('an app without a browser UI: VS Code is primary, the other two are in the menu', () => {
-    expect(openActions({ browser: false, ssh: true })).toEqual({ primary: { kind: 'editor', editor: 'vscode' }, editors: ['cursor', 'kiro'] });
-  });
-
-  test('a browser app without the SSH route: the browser alone, no menu', () => {
-    expect(openActions({ browser: true, ssh: false })).toEqual({ primary: { kind: 'browser' }, editors: [] });
-  });
-
-  test('no way in: nothing', () => {
-    expect(openActions({ browser: false, ssh: false })).toEqual({ primary: undefined, editors: [] });
+  test.each([
+    [
+      'a browser app with the SSH route: the browser is primary, every editor is in the menu in order',
+      true,
+      true,
+      { kind: 'browser' },
+      ['vscode', 'cursor', 'kiro'],
+    ],
+    ['an app without a browser UI: VS Code is primary, the other two are in the menu', false, true, { kind: 'editor', editor: 'vscode' }, ['cursor', 'kiro']],
+    ['a browser app without the SSH route: the browser alone, no menu', true, false, { kind: 'browser' }, []],
+    ['no way in: nothing', false, false, undefined, []],
+  ])('%s', (_label, browser, ssh, primary, editors) => {
+    expect(openActions({ browser, ssh })).toEqual({ primary, editors });
   });
 });

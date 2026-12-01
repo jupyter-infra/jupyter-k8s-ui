@@ -13,8 +13,9 @@ export interface EditorInfo {
   extension: { id: string; url?: string };
 }
 
-// The order the controls offer them in; the first is the primary for an app without a browser UI.
+// The order the controls offer them in.
 export const EDITORS: readonly Editor[] = ['vscode', 'cursor', 'kiro'];
+// The primary of an app without a browser UI, and the editor the setup dialog opens when none was clicked.
 export const DEFAULT_EDITOR: Editor = 'vscode';
 
 export const EDITOR_INFO: Record<Editor, EditorInfo> = {

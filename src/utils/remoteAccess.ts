@@ -1,5 +1,5 @@
 import type { Workspace } from '../types';
-import { EDITORS, EDITOR_INFO, type Editor } from '../constants/editors';
+import { DEFAULT_EDITOR, EDITORS, EDITOR_INFO, type Editor } from '../constants/editors';
 import { getWorkspaceStatus, isOwnerOrPublic, isValidK8sName } from './workspace';
 
 // The status.connectionTypes value for SSH over a WebSocket (jupyter-k8s#509).
@@ -58,7 +58,7 @@ export function editorOrder(first?: Editor): Editor[] {
 export type OpenAction = { kind: 'browser' } | { kind: 'editor'; editor: Editor };
 
 export interface OpenActions {
-  // The workspace's native way in: the browser when the app has a browser UI, else VS Code.
+  // The workspace's native way in: the browser when the app has a browser UI, else the default editor.
   primary: OpenAction | undefined;
   // The editors the menu lists, in order; empty without the SSH route.
   editors: Editor[];
@@ -66,9 +66,8 @@ export interface OpenActions {
 
 // `browser`: the viewer can open the workspace in a browser now; `ssh`: the SSH route is offered to the viewer.
 export function openActions({ browser, ssh }: { browser: boolean; ssh: boolean }): OpenActions {
-  const [first, ...rest] = EDITORS;
   if (browser) return { primary: { kind: 'browser' }, editors: ssh ? [...EDITORS] : [] };
-  if (ssh && first) return { primary: { kind: 'editor', editor: first }, editors: rest };
+  if (ssh) return { primary: { kind: 'editor', editor: DEFAULT_EDITOR }, editors: EDITORS.filter((editor) => editor !== DEFAULT_EDITOR) };
   return { primary: undefined, editors: [] };
 }
 
