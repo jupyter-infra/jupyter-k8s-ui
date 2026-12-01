@@ -1,5 +1,5 @@
 import { useParams } from 'react-router-dom';
-import { useNamespacedNavigate } from '../hooks';
+import { useNamespacedNavigate, useRemoteAccessActions } from '../hooks';
 import { NamespacedLink } from '../components';
 import { Typography, Button, Chip, CircularProgress, Box, Stack, Paper, Tooltip } from '@mui/material';
 import { ArrowBack, PlayArrow, Stop, Edit, Speed, Memory, DeveloperBoard, Storage, CheckCircle, Error as ErrorIcon, Schedule, Info } from '@mui/icons-material';
@@ -17,7 +17,6 @@ import {
   formatMemoryGiB,
 } from '../utils';
 import { OpenPrimaryButton, RemoteAccessDialog, RemoteAccessValue } from '../components/workspace/RemoteAccess';
-import { useRemoteAccessActions } from '../components/workspace/remoteAccessMenu';
 import { hasBrowserUI } from '../components/icons/appTypeLogo';
 import type { Workspace, WorkspaceCondition } from '../types';
 import { strings, ACCELERATOR_LABELS } from '../constants';

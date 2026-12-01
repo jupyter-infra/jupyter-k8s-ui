@@ -1,52 +1,10 @@
-import { useState, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { Divider, ListItemIcon, ListSubheader, MenuItem, Typography } from '@mui/material';
-import { ContentCopy, OpenInNew, Tune } from '@mui/icons-material';
-import type { Workspace } from '../../types';
-import { strings, EDITORS, EDITOR_INFO } from '../../constants';
-import type { Editor } from '../../constants';
-import { useRemoteAccess } from '../../api';
-import { editorRemoteLink, openActions, sshAlias, sshCommand } from '../../utils';
-import type { RemoteAccessState } from '../../utils';
-import VSCodeLogo from '../../assets/logos/vscode.svg?react';
-
-// What the viewer can do with a workspace over SSH, and the dialog state the controls share.
-export interface RemoteAccessActions {
-  state: RemoteAccessState;
-  isLoading: boolean;
-  // The alias label once the viewer may connect over SSH, undefined otherwise; `alias` is built from it.
-  clusterName: string | undefined;
-  alias: string | undefined;
-  // Every editor, in the order the controls offer them.
-  editors: Editor[];
-  // The setup dialog, and the editor it was last opened for (undefined from the setup entry); the editor outlives
-  // the open flag so the dialog keeps its title through the closing transition.
-  dialog: { open: boolean; editor: Editor | undefined };
-  openDialog: (editor?: Editor) => void;
-  closeDialog: () => void;
-}
-
-export function useRemoteAccessActions(workspace: Workspace): RemoteAccessActions {
-  const { state, clusterName, isLoading } = useRemoteAccess(workspace);
-  const [dialog, setDialog] = useState<{ open: boolean; editor: Editor | undefined }>({ open: false, editor: undefined });
-  const alias = clusterName === undefined ? undefined : sshAlias(workspace, clusterName);
-  // Closed when the SSH route goes away: the dialog unmounts without its onClose, and a flag left true would reopen
-  // it by itself once the route is back.
-  if (dialog.open && clusterName === undefined) setDialog({ ...dialog, open: false });
-  return {
-    state,
-    isLoading,
-    clusterName,
-    alias,
-    editors: [...EDITORS],
-    dialog,
-    openDialog: (editor) => setDialog({ open: true, editor }),
-    closeDialog: () => setDialog((current) => ({ ...current, open: false })),
-  };
-}
-
-export function editorIcon(editor: Editor): ReactNode {
-  return editor === 'vscode' ? <VSCodeLogo width={18} height={18} aria-hidden="true" focusable="false" /> : <OpenInNew fontSize="small" />;
-}
+import { ContentCopy, Tune } from '@mui/icons-material';
+import { strings, EDITOR_INFO } from '../../constants';
+import type { RemoteAccessActions } from '../../hooks';
+import { editorRemoteLink, openActions, sshCommand } from '../../utils';
+import { editorIcon } from '../icons/editorIcon';
 
 interface MenuContext {
   // Whether the viewer can open the workspace in a browser now, which makes the web Open the primary.
@@ -57,7 +15,8 @@ interface MenuContext {
 }
 
 // The Remote access section of a card's menu: the editors that are not the primary, the copy and the setup entries.
-// Empty without the SSH route, so the menu is unchanged for every other card.
+// Empty without the SSH route, so the menu is unchanged for every other card. An array, since MUI's Menu does not
+// accept a fragment as a child.
 export function remoteAccessMenuItems(actions: RemoteAccessActions, { browser, closeMenu, copy }: MenuContext): ReactNode[] {
   const alias = actions.alias;
   if (alias === undefined) return [];

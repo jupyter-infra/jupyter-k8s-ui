@@ -2,10 +2,11 @@ import { Button, Dialog, DialogActions, DialogContent, DialogTitle, Link, Stack,
 import type { ButtonProps } from '@mui/material';
 import { OpenInNew, Tune } from '@mui/icons-material';
 import type { Workspace } from '../../types';
-import { strings, DEFAULT_EDITOR, EDITOR_INFO } from '../../constants';
+import { strings, DEFAULT_EDITOR, EDITORS, EDITOR_INFO } from '../../constants';
 import type { Editor } from '../../constants';
 import { editorOrder, editorRemoteLink, kubectlOpenCommand, openActions, sshAlias, sshCommand, sshConfigCommand } from '../../utils';
-import { editorIcon, type RemoteAccessActions } from './remoteAccessMenu';
+import type { RemoteAccessActions } from '../../hooks';
+import { editorIcon } from '../icons/editorIcon';
 import type { RemoteAccessState } from '../../utils';
 import { NamespacedLink } from '../ui/NamespacedLink';
 import { CopyButton, CopyIconButton } from '../ui/CopyButton';
@@ -86,7 +87,7 @@ export function RemoteAccessValue({ workspace, actions }: { workspace: Workspace
     <Stack alignItems="flex-end" gap={0.5}>
       <Typography variant="body2" component="span">
         {strings.remote.rowOpenIn}{' '}
-        {actions.editors.map((editor, index) => (
+        {EDITORS.map((editor, index) => (
           <span key={editor}>
             {index > 0 && ` ${strings.remote.separator} `}
             <Link
@@ -147,7 +148,7 @@ export function SetupDialog({ open, onClose, workspace, clusterName, editor }: S
             <Typography variant="body2">
               {strings.remote.stepEditorBefore}{' '}
               {editors.map((id, index) => (
-                <EditorMention key={id} editor={id} position={index === 0 ? 'first' : index === editors.length - 1 ? 'last' : 'middle'} />
+                <EditorMention key={id} editor={id} last={index === editors.length - 1} />
               ))}{' '}
               {strings.remote.stepExtensionBefore}{' '}
               {editors.map((id, index) => (
@@ -206,17 +207,16 @@ export function SetupDialog({ open, onClose, workspace, clusterName, editor }: S
   );
 }
 
-// One editor in the install sentence: its download link and the separator its position calls for
-// ("VS Code, Cursor, or Kiro.").
-function EditorMention({ editor, position }: { editor: Editor; position: 'first' | 'middle' | 'last' }) {
+// One editor in the install sentence: its download link and the separator after it ("VS Code, Cursor, or Kiro.").
+function EditorMention({ editor, last }: { editor: Editor; last: boolean }) {
   const info = EDITOR_INFO[editor];
   return (
     <>
-      {position === 'last' && `${strings.remote.stepEditorLast} `}
+      {last && `${strings.remote.stepEditorLast} `}
       <Link href={info.downloadUrl} target="_blank" rel="noopener">
         {info.name}
       </Link>
-      {position === 'last' ? '.' : ', '}
+      {last ? '.' : ', '}
     </>
   );
 }

@@ -1,7 +1,7 @@
 import { Card, CardContent, Typography, IconButton, Chip, Button, Menu, MenuItem, ListItemIcon, Stack, Box, Divider } from '@mui/material';
 import { PlayArrow, Stop, MoreVert, Delete, Circle, Speed, Memory, DeveloperBoard, Storage, Info, Edit } from '@mui/icons-material';
 import { useState } from 'react';
-import { useCopyToClipboard, useNamespacedNavigate } from '../../hooks';
+import { useCopyToClipboard, useNamespacedNavigate, useRemoteAccessActions } from '../../hooks';
 import type { Workspace } from '../../types';
 import { useStartWorkspace, useStopWorkspace, useDeleteWorkspace } from '../../api';
 import { useAuth } from '../../context';
@@ -20,7 +20,7 @@ import {
 import { getAppTypeLogo, hasBrowserUI } from '../icons/appTypeLogo';
 import { COPY_TOAST_MS, CopyToast } from '../ui/CopyButton';
 import { OpenPrimaryButton, RemoteAccessDialog } from './RemoteAccess';
-import { remoteAccessMenuItems, useRemoteAccessActions } from './remoteAccessMenu';
+import { remoteAccessMenuItems } from './remoteAccessMenu';
 import { strings, ACCELERATOR_LABELS } from '../../constants';
 import styles from './WorkspaceCard.module.css';
 
