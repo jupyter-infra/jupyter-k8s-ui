@@ -52,7 +52,7 @@ interface MenuContext {
   // Whether the viewer can open the workspace in a browser now, which makes the web Open the primary.
   browser: boolean;
   closeMenu: () => void;
-  // The card's clipboard action; its outcome is announced by the card, outside the menu.
+  // The card's clipboard action; its outcome shows in the card's toast, outside the menu.
   copy: (text: string) => Promise<void>;
 }
 

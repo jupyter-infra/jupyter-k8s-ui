@@ -37,7 +37,7 @@ test.describe('Remote access over SSH', () => {
     }
   });
 
-  test('a workspace on the SSH strategy lists ssh-over-websocket; its card opens in VS Code and its menu holds the other editors, no web Open', async ({
+  test('a workspace on the SSH strategy lists ssh-over-websocket; its card opens in VS Code, its menu holds the other editors and copies the ssh command, no web Open', async ({
     page,
   }) => {
     const card = await createFromTemplate(page, /select ssh template template/i, SSH_WS);
@@ -54,8 +54,12 @@ test.describe('Remote access over SSH', () => {
     await expect(menu.getByRole('menuitem', { name: 'Open in VS Code' })).toHaveCount(0);
     await expect(menu.getByRole('menuitem', { name: 'Copy SSH command' })).toBeVisible();
     await expect(menu.getByRole('menuitem', { name: 'Set up remote access…' })).toBeVisible();
-    await page.keyboard.press('Escape');
+
+    await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
+    await menu.getByRole('menuitem', { name: 'Copy SSH command' }).click();
     await expect(menu).toBeHidden();
+    await expect(page.getByText('SSH command copied')).toBeVisible();
+    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(`ssh ${ALIAS}`);
   });
 
   test('the detail page header carries the primary; the row links every editor, copies the command and opens the setup dialog', async ({ page }) => {

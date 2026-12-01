@@ -378,7 +378,7 @@ describe('WorkspaceCard open controls', () => {
     expect(screen.queryByText('Remote access')).toBeNull();
   });
 
-  test('Copy SSH command puts the ssh command for the alias on the clipboard and announces it', async () => {
+  test('Copy SSH command puts the ssh command for the alias on the clipboard and says so in the toast', async () => {
     await navigator.clipboard.writeText('');
     await renderCard(sshWorkspace({ metadata: { namespace: 'team-b' } }));
     await openKebab();
@@ -386,17 +386,17 @@ describe('WorkspaceCard open controls', () => {
       fireEvent.click(screen.getByRole('menuitem', { name: 'Copy SSH command' }));
     });
     expect(await navigator.clipboard.readText()).toBe('ssh test-ws.team-b.eks-demo.jk8s');
-    expect(screen.getByRole('status').textContent).toBe('Copied!');
+    expect(screen.getByRole('status').textContent).toBe('SSH command copied');
   });
 
-  test('a copy the clipboard refuses is announced as failed', async () => {
+  test('a copy the clipboard refuses is reported as failed in the toast', async () => {
     const writeText = spyOn(navigator.clipboard, 'writeText').mockRejectedValueOnce(new DOMException('denied', 'NotAllowedError'));
     await renderCard(sshWorkspace());
     await openKebab();
     await act(async () => {
       fireEvent.click(screen.getByRole('menuitem', { name: 'Copy SSH command' }));
     });
-    expect(screen.getByRole('status').textContent).toBe('Copy failed');
+    expect(screen.getByRole('status').textContent).toBe('Could not copy the SSH command');
     writeText.mockRestore();
   });
 });

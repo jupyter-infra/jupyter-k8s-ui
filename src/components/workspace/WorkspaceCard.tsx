@@ -18,7 +18,7 @@ import {
   formatMemoryGiB,
 } from '../../utils';
 import { getAppTypeLogo, hasBrowserUI } from '../icons/appTypeLogo';
-import { CopyStatus } from '../ui/CopyButton';
+import { COPY_TOAST_MS, CopyToast } from '../ui/CopyButton';
 import { OpenPrimaryButton, RemoteAccessDialog } from './RemoteAccess';
 import { remoteAccessMenuItems, useRemoteAccessActions } from './remoteAccessMenu';
 import { strings, ACCELERATOR_LABELS } from '../../constants';
@@ -52,7 +52,7 @@ export function WorkspaceCard({ workspace }: WorkspaceCardProps) {
 
   const canOpen = workspaceStatus === 'Running' && accessURL && isOwnerOrPublic(workspace, user?.k8sUser) && hasBrowserUI(spec.appType);
   const remote = useRemoteAccessActions(workspace);
-  const [copyState, copy] = useCopyToClipboard();
+  const [copyState, copy] = useCopyToClipboard(COPY_TOAST_MS);
   const isRunning = spec.desiredStatus === 'Running';
 
   const handleOpen = () => {
@@ -208,8 +208,8 @@ export function WorkspaceCard({ workspace }: WorkspaceCardProps) {
           )}
         </Menu>
         <RemoteAccessDialog workspace={workspace} actions={remote} />
-        {/* The menu's copy entry is announced here, since the menu closes on the click. */}
-        {remote.alias !== undefined && <CopyStatus state={copyState} />}
+        {/* The menu closes on the click, so its copy entry reports in a toast. */}
+        {remote.alias !== undefined && <CopyToast state={copyState} copied={strings.remote.sshCopied} failed={strings.remote.sshCopyFailed} />}
       </Card>
 
       {ownerMatch && (

@@ -248,6 +248,8 @@ export const strings = {
     rowOpenIn: 'Open in',
     separator: '·',
     copySsh: 'Copy SSH command',
+    sshCopied: 'SSH command copied',
+    sshCopyFailed: 'Could not copy the SSH command',
     setup: 'Set up remote access…',
     setupTitle: 'Set up remote access',
     remoteAccess: 'Remote access',
