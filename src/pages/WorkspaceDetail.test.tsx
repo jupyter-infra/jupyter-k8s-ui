@@ -142,9 +142,10 @@ describe('WorkspaceDetail remote access row', () => {
   });
 
   test.each([
-    ['a status without the field', makeWorkspace({ owner: 'alice' }), 'Not enabled'],
+    ['a status without the field', 'Not enabled', makeWorkspace({ owner: 'alice' })],
     [
       'an editor type without the SSH route',
+      "Through the platform's own tools",
       makeWorkspace({
         owner: 'alice',
         status: {
@@ -153,10 +154,10 @@ describe('WorkspaceDetail remote access row', () => {
           connectionTypes: ['web-ui', 'vscode-remote'],
         },
       }),
-      "Through the platform's own tools",
     ],
     [
       "another owner's private workspace",
+      'Available to the owner only',
       makeWorkspace({
         owner: 'bob',
         spec: { accessType: 'OwnerOnly' },
@@ -166,18 +167,17 @@ describe('WorkspaceDetail remote access row', () => {
           connectionTypes: ['web-ui', 'ssh-over-websocket'],
         },
       }),
-      'Available to the owner only',
     ],
     [
       'a stopped workspace',
+      'Shown once the workspace is running',
       makeWorkspace({
         owner: 'alice',
         spec: { desiredStatus: 'Stopped' },
         status: { conditions: [{ type: 'Stopped', status: 'True', reason: 'Stopped', message: '' }] },
       }),
-      'Shown once the workspace is running',
     ],
-  ])('%s reads "%s" and offers no SSH control', async (_label, ws, text) => {
+  ])('%s reads "%s" and offers no SSH control', async (_label, text, ws) => {
     getClusterAccess.mockClear();
     await renderDetail(ws);
     expect(await screen.findByText(text)).toBeDefined();

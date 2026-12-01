@@ -22,70 +22,70 @@ describe('remoteAccessState', () => {
   test.each([
     [
       'the owner of a Running workspace that lists SSH',
-      makeWorkspace({ owner: 'alice', status: { accessURL: '', conditions: available, connectionTypes: withSsh } }),
       'ssh',
+      makeWorkspace({ owner: 'alice', status: { accessURL: '', conditions: available, connectionTypes: withSsh } }),
     ],
-    ['another viewer of a Public one', makeWorkspace({ owner: 'bob', status: { accessURL: '', conditions: available, connectionTypes: withSsh } }), 'ssh'],
+    ['another viewer of a Public one', 'ssh', makeWorkspace({ owner: 'bob', status: { accessURL: '', conditions: available, connectionTypes: withSsh } })],
     [
       'another viewer of an OwnerOnly one',
-      makeWorkspace({ owner: 'bob', spec: { accessType: 'OwnerOnly' }, status: { accessURL: '', conditions: available, connectionTypes: withSsh } }),
       'ownerOnly',
+      makeWorkspace({ owner: 'bob', spec: { accessType: 'OwnerOnly' }, status: { accessURL: '', conditions: available, connectionTypes: withSsh } }),
     ],
     // SSH wins over an editor type: the link works and the editor type is reached through the same route.
     [
       'SSH listed next to an editor type',
-      makeWorkspace({ owner: 'alice', status: { accessURL: '', conditions: available, connectionTypes: ['ssh-over-websocket', 'vscode-remote'] } }),
       'ssh',
+      makeWorkspace({ owner: 'alice', status: { accessURL: '', conditions: available, connectionTypes: ['ssh-over-websocket', 'vscode-remote'] } }),
     ],
     [
       'an editor type without SSH, the plugin route',
-      makeWorkspace({ owner: 'alice', status: { accessURL: '', conditions: available, connectionTypes: ['web-ui', 'vscode-remote'] } }),
       'platform',
+      makeWorkspace({ owner: 'alice', status: { accessURL: '', conditions: available, connectionTypes: ['web-ui', 'vscode-remote'] } }),
     ],
     [
       'another viewer of an OwnerOnly one that lists only an editor type',
+      'ownerOnly',
       makeWorkspace({
         owner: 'bob',
         spec: { accessType: 'OwnerOnly' },
         status: { accessURL: '', conditions: available, connectionTypes: ['web-ui', 'vscode-remote'] },
       }),
-      'ownerOnly',
     ],
     // The map keys the operator copies into the status are not case-checked; its pattern accepts both cases.
     [
       'an editor type in mixed case',
-      makeWorkspace({ owner: 'alice', status: { accessURL: '', conditions: available, connectionTypes: ['Kiro-remote'] } }),
       'platform',
+      makeWorkspace({ owner: 'alice', status: { accessURL: '', conditions: available, connectionTypes: ['Kiro-remote'] } }),
     ],
     [
       'a field that lists the browser only',
-      makeWorkspace({ owner: 'alice', status: { accessURL: '', conditions: available, connectionTypes: ['web-ui'] } }),
       'none',
+      makeWorkspace({ owner: 'alice', status: { accessURL: '', conditions: available, connectionTypes: ['web-ui'] } }),
     ],
     // An operator from before the field writes none: the workspace has a browser route only.
-    ['a status without the field', makeWorkspace({ owner: 'alice', status: { accessURL: 'https://ws.example.com', conditions: available } }), 'none'],
+    ['a status without the field', 'none', makeWorkspace({ owner: 'alice', status: { accessURL: 'https://ws.example.com', conditions: available } })],
     // The operator clears the field outside Running, so nothing is known until then.
-    ['a workspace still starting', makeWorkspace({ owner: 'alice', status: { accessURL: '', conditions: progressing, connectionTypes: withSsh } }), 'pending'],
-    ['a stopped workspace', makeWorkspace({ owner: 'alice', spec: { desiredStatus: 'Stopped' }, status: { accessURL: '', conditions: stopped } }), 'pending'],
+    ['a workspace still starting', 'pending', makeWorkspace({ owner: 'alice', status: { accessURL: '', conditions: progressing, connectionTypes: withSsh } })],
+    ['a stopped workspace', 'pending', makeWorkspace({ owner: 'alice', spec: { desiredStatus: 'Stopped' }, status: { accessURL: '', conditions: stopped } })],
     // The field survives a failed access probe, but the connection API refuses a workspace that is not Available.
     [
       'a Degraded workspace whose field still lists SSH',
-      makeWorkspace({ owner: 'alice', status: { accessURL: '', conditions: degraded, connectionTypes: withSsh } }),
       'pending',
+      makeWorkspace({ owner: 'alice', status: { accessURL: '', conditions: degraded, connectionTypes: withSsh } }),
     ],
-  ])('%s -> %s', (_label, workspace, expected) => {
+  ])('%s -> %s', (_label, expected, workspace) => {
     expect(remoteAccessState(workspace, 'alice')).toBe(expected);
   });
 });
 
 describe('isAliasLabel', () => {
   test.each([
-    ['a configured name', 'eks-demo', true],
-    ['the longest DNS label', 'c'.repeat(63), true],
-    ['one character past a DNS label', 'c'.repeat(64), false],
-    ['a character the label grammar forbids', 'my_cluster', false],
-    ['no cluster access configuration', undefined, false],
-  ])('%s -> %p', (_label, name, expected) => {
+    ['a configured name', true, 'eks-demo'],
+    ['the longest DNS label', true, 'c'.repeat(63)],
+    ['one character past a DNS label', false, 'c'.repeat(64)],
+    ['a character the label grammar forbids', false, 'my_cluster'],
+    ['no cluster access configuration', false, undefined],
+  ])('%s -> %p', (_label, expected, name) => {
     expect(isAliasLabel(name)).toBe(expected);
   });
 });
@@ -124,10 +124,10 @@ describe('alias and commands', () => {
 
 describe('editorOrder', () => {
   test.each([
-    ['no editor clicked', undefined, ['vscode', 'cursor', 'kiro']],
-    ['Cursor clicked', 'cursor', ['cursor', 'vscode', 'kiro']],
-    ['Kiro clicked', 'kiro', ['kiro', 'vscode', 'cursor']],
-  ] as const)('%s -> %p', (_label, first, expected) => {
+    ['no editor clicked', ['vscode', 'cursor', 'kiro'], undefined],
+    ['Cursor clicked', ['cursor', 'vscode', 'kiro'], 'cursor'],
+    ['Kiro clicked', ['kiro', 'vscode', 'cursor'], 'kiro'],
+  ] as const)('%s -> %p', (_label, expected, first) => {
     expect(editorOrder(first)).toEqual(expected);
   });
 });

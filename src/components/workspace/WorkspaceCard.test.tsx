@@ -249,10 +249,9 @@ describe('WorkspaceCard open controls', () => {
     });
   const vscodeWorkspace = (overrides: Parameters<typeof makeWorkspace>[0] = {}) => sshWorkspace({ spec: { appType: 'vscode' }, ...overrides });
 
-  // The first card's menu when several cards are rendered.
   async function openKebab() {
     await act(async () => {
-      fireEvent.click(screen.getAllByRole('button', { name: /more options/i })[0]!);
+      fireEvent.click(screen.getByRole('button', { name: /more options/i }));
     });
   }
   // The menu's entries in order, with the link each carries.
