@@ -42,7 +42,7 @@ function appTypeInfo(appType?: string): AppTypeInfo | undefined {
   return appType ? APP_TYPES[normalizeAppType(appType)] : undefined;
 }
 
-// An app type the registry does not know is taken to serve a browser UI, as every type did before vscode.
+// An app type the registry does not know is taken to serve a browser UI.
 export function hasBrowserUI(appType?: string): boolean {
   return appTypeInfo(appType)?.browserUI ?? true;
 }

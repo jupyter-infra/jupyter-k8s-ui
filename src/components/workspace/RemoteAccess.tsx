@@ -43,10 +43,8 @@ interface OpenPrimaryButtonProps {
   variant?: ButtonProps['variant'];
 }
 
-// The workspace's native way in: the browser for an app with a browser UI, else VS Code. The editor button is a
-// link, so the browser hands the scheme to the desktop app; its click also opens the setup dialog (the page's
-// RemoteAccessDialog), since a page cannot tell whether the machine is set up. Nothing renders when the viewer has
-// no way in.
+// The editor button is a link, so the browser hands the scheme to the desktop app. Its click also opens the setup
+// dialog, which the page renders as RemoteAccessDialog, since a page cannot tell whether the machine is set up.
 export function OpenPrimaryButton({ actions, browser, onOpenBrowser, browserLabel, size, variant }: OpenPrimaryButtonProps) {
   const { primary } = openActions({ browser, ssh: actions.alias !== undefined });
   if (primary === undefined) return null;
@@ -73,11 +71,9 @@ export function OpenPrimaryButton({ actions, browser, onOpenBrowser, browserLabe
   );
 }
 
-// The detail page's Remote access value: every editor as a link, the copy and the setup entries when the viewer may
-// connect over SSH, otherwise the reason there is no way in. Without an alias label the plugin command stands in,
-// since the page cannot build the alias. While the viewer's identity or the cluster access answer is still on its way
-// the row stays empty rather than painting a reason or the plugin command and swapping it afterwards. The dialog
-// the setup entry opens is the page's RemoteAccessDialog.
+// While the viewer's identity or the cluster access answer is still on its way the row stays empty, so it never
+// paints a reason or the plugin command and swaps it afterwards. Without an alias label the plugin command stands
+// in, since the page cannot build the alias.
 export function RemoteAccessValue({ workspace, actions }: { workspace: Workspace; actions: RemoteAccessActions }) {
   if (actions.isLoading) return null;
   if (actions.state !== 'ssh') return <>{REMOTE_ACCESS_TEXT[actions.state]}</>;

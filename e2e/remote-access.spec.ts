@@ -2,11 +2,9 @@ import { execSync } from 'node:child_process';
 import { test, expect, type Page } from '@playwright/test';
 import { KIND_CLUSTER, KUBECTL, cardByName, expectOnPath, kubectlGet, waitForCardStatus } from './test-utils';
 
-// The open controls end to end: the operator lists ssh-over-websocket in status.connectionTypes for a workspace
-// whose access strategy carries a WebSocket URL template (e2e/fixtures/ssh-access-strategy.yaml, reached through
-// ssh-template.yaml), and the UI builds the editor links from that field and the e2e server's CLUSTER_NAME, the Kind
-// cluster name. The template's appType is vscode, whose workspaces serve no browser UI, so the card's primary action
-// is the editor link; the other editors, the copy and the setup live in the card's menu.
+// The operator lists ssh-over-websocket for a workspace whose access strategy carries a WebSocket URL template
+// (e2e/fixtures/ssh-access-strategy.yaml, reached through ssh-template.yaml), and the UI builds the editor links from
+// that field and the e2e server's CLUSTER_NAME, the Kind cluster name. The template's appType is vscode.
 
 const RUN_ID = `e2e-ra-${Date.now()}`;
 const SSH_WS = `${RUN_ID}-ssh`;

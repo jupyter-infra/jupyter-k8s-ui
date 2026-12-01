@@ -21,8 +21,7 @@ function clickOnSpace(event: KeyboardEvent<HTMLAnchorElement>) {
   event.currentTarget.click();
 }
 
-// The Remote access section of a card's menu: the editors that are not the primary, the copy and the setup entries.
-// Empty without the SSH route, so the menu is unchanged for every other card. An array, since MUI's Menu does not
+// The Remote access section of a card's menu, empty without the SSH route. An array, since MUI's Menu does not
 // accept a fragment as a child.
 export function remoteAccessMenuItems(actions: RemoteAccessActions, { browser, closeMenu, copy }: MenuContext): ReactNode[] {
   const alias = actions.alias;
