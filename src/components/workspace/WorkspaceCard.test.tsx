@@ -266,7 +266,7 @@ describe('WorkspaceCard open controls', () => {
     getClusterAccess.mockClear();
   });
 
-  test('a browser app with the SSH route: Open is primary, the card menu gains a Remote access section with every editor, the copy and the setup entries', async () => {
+  test('a browser app with the SSH route: Open is primary, the card menu gains a Remote access section with every editor, the copy and the setup entries, and Delete stays last', async () => {
     await renderCard(sshWorkspace());
     expect(screen.getByRole('button', { name: /^open$/i })).toBeDefined();
     expect(screen.queryByRole('link', { name: /open in/i })).toBeNull();
@@ -274,12 +274,12 @@ describe('WorkspaceCard open controls', () => {
     expect(screen.getByText('Remote access')).toBeDefined();
     expect(menuEntries()).toEqual([
       ['View details', null],
-      ['Delete', null],
       ['Open in VS Code', VSCODE],
       ['Open in Cursor', CURSOR],
       ['Open in Kiro', KIRO],
       ['Copy SSH command', null],
       ['Set up remote access…', null],
+      ['Delete', null],
     ]);
   });
 
@@ -288,9 +288,14 @@ describe('WorkspaceCard open controls', () => {
     expect((await screen.findByRole('link', { name: 'Open in VS Code' })).getAttribute('href')).toBe(VSCODE);
     expect(screen.queryByRole('button', { name: /^open$/i })).toBeNull();
     await openKebab();
-    const labels = menuEntries().map(([label]) => label);
-    expect(labels.slice(-4)).toEqual(['Open in Cursor', 'Open in Kiro', 'Copy SSH command', 'Set up remote access…']);
-    expect(labels).not.toContain('Open in VS Code');
+    expect(menuEntries().map(([label]) => label)).toEqual([
+      'View details',
+      'Open in Cursor',
+      'Open in Kiro',
+      'Copy SSH command',
+      'Set up remote access…',
+      'Delete',
+    ]);
   });
 
   test('an editor entry opens the dialog named after it with its download link first', async () => {

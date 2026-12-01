@@ -193,6 +193,8 @@ export function WorkspaceCard({ workspace }: WorkspaceCardProps) {
               <Typography variant="body2">{strings.workspace.edit}</Typography>
             </MenuItem>
           )}
+          {remoteAccessMenuItems(remote, { browser: Boolean(canOpen), closeMenu: handleMenuClose, copy })}
+          {/* Delete stays last, so a slip below the other entries lands outside the menu. */}
           {ownerMatch && <Divider />}
           {ownerMatch && (
             <MenuItem onClick={handleDeleteClick}>
@@ -204,7 +206,6 @@ export function WorkspaceCard({ workspace }: WorkspaceCardProps) {
               </Typography>
             </MenuItem>
           )}
-          {remoteAccessMenuItems(remote, { browser: Boolean(canOpen), closeMenu: handleMenuClose, copy })}
         </Menu>
         <RemoteAccessDialog workspace={workspace} actions={remote} />
         {/* The menu's copy entry is announced here, since the menu closes on the click. */}
