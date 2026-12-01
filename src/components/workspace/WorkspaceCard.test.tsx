@@ -325,6 +325,16 @@ describe('WorkspaceCard open controls', () => {
     expect(within(dialog).getByText('kubectl workspace open test-ws -n default')).toBeDefined();
   });
 
+  test('Space on an editor entry acts as a click does, as on every other entry of the menu', async () => {
+    await renderCard(vscodeWorkspace());
+    await openKebab();
+    await act(async () => {
+      fireEvent.keyDown(screen.getByRole('menuitem', { name: 'Open in Cursor' }), { key: ' ' });
+    });
+    expect(within(screen.getByRole('dialog')).getByRole('heading', { name: 'Open in Cursor' })).toBeDefined();
+    expect(screen.queryByRole('menu') === null).toBe(true);
+  });
+
   test('the setup entry opens the dialog under its own title, to open with VS Code', async () => {
     await renderCard(sshWorkspace());
     await openKebab();

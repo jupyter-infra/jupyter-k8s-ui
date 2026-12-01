@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import type { KeyboardEvent, ReactNode } from 'react';
 import { Divider, ListItemIcon, ListSubheader, MenuItem, Typography } from '@mui/material';
 import { ContentCopy, Tune } from '@mui/icons-material';
 import { strings, EDITOR_INFO } from '../../constants';
@@ -12,6 +12,13 @@ interface MenuContext {
   closeMenu: () => void;
   // The card's clipboard action; its outcome shows in the card's toast, outside the menu.
   copy: (text: string) => Promise<void>;
+}
+
+// A link answers Enter only, and every other entry of the menu answers Space as well.
+function clickOnSpace(event: KeyboardEvent<HTMLAnchorElement>) {
+  if (event.key !== ' ') return;
+  event.preventDefault();
+  event.currentTarget.click();
 }
 
 // The Remote access section of a card's menu: the editors that are not the primary, the copy and the setup entries.
@@ -35,6 +42,7 @@ export function remoteAccessMenuItems(actions: RemoteAccessActions, { browser, c
           closeMenu();
           actions.openDialog(editor);
         }}
+        onKeyDown={clickOnSpace}
       >
         <ListItemIcon>{editorIcon(editor)}</ListItemIcon>
         <Typography variant="body2">{strings.remote.openIn(EDITOR_INFO[editor].name)}</Typography>
