@@ -141,7 +141,7 @@ export function SetupDialog({ open, onClose, workspace, clusterName, editor }: S
       <DialogTitle>{editor ? strings.remote.openIn(targetName) : strings.remote.setupTitle}</DialogTitle>
       <DialogContent>
         <Typography variant="body2" sx={{ mb: 2 }}>
-          {editor ? strings.remote.dialogIntro(targetName) : strings.remote.setupIntro}
+          {editor ? strings.remote.dialogIntro(targetName) : strings.remote.setupIntro(targetName)}
         </Typography>
         <ol className={styles.steps}>
           <li>
