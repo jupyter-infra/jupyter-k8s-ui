@@ -267,15 +267,15 @@ export const strings = {
     stepExtensionFor: 'for',
     stepKubectlBefore: 'Configure kubectl for this cluster from the',
     stepKubectlLink: 'Kubectl Access page',
-    stepPluginBefore: 'Install the kubectl-workspace plugin from its',
-    stepPluginLink: 'releases page',
-    stepPluginAfter: ': unpack the archive for your system and put the kubectl-workspace binary on your PATH.',
+    stepPluginBefore: 'Install the kubectl-workspace plugin by following its',
+    stepPluginLink: 'install instructions',
+    stepPluginAfter: ', which put the kubectl-workspace binary on your PATH.',
     stepSshConfig: 'Once per cluster, install the SSH configuration entry:',
     stepConnect: (editor: string) => `Then open the workspace with Open in ${editor}, or from a terminal:`,
     stepOpenCommand: 'The plugin can also launch the editor:',
     aliasNote: (cluster: string) =>
       `The alias uses the cluster name "${cluster}", the name the command above installs the SSH entry under. An entry kept under another name is reached with kubectl workspace open.`,
-    releasesUrl: 'https://github.com/jupyter-infra/kubectl-workspace/releases',
+    pluginInstallUrl: 'https://github.com/jupyter-infra/kubectl-workspace#install',
   },
 
   error: {

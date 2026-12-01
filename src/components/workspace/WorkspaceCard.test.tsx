@@ -319,6 +319,9 @@ describe('WorkspaceCard open controls', () => {
     ]);
     // Cursor's gallery has no public page, so its extension is named without a link.
     expect(within(dialog).getByText('anysphere.remote-ssh').closest('a') === null).toBe(true);
+    expect(within(dialog).getByRole('link', { name: 'install instructions' }).getAttribute('href')).toBe(
+      'https://github.com/jupyter-infra/kubectl-workspace#install',
+    );
     expect(within(dialog).getByRole('link', { name: 'Open in Kiro' }).getAttribute('href')).toBe(KIRO);
     expect(within(dialog).getByText('kubectl workspace ssh-config --write --context eks-demo --cluster-name eks-demo')).toBeDefined();
     expect(within(dialog).getByText('ssh test-ws.default.eks-demo.jk8s')).toBeDefined();

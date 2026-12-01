@@ -168,7 +168,7 @@ export function SetupDialog({ open, onClose, workspace, clusterName, editor }: S
           <li>
             <Typography variant="body2">
               {strings.remote.stepPluginBefore}{' '}
-              <Link href={strings.remote.releasesUrl} target="_blank" rel="noopener">
+              <Link href={strings.remote.pluginInstallUrl} target="_blank" rel="noopener">
                 {strings.remote.stepPluginLink}
               </Link>
               {strings.remote.stepPluginAfter}
