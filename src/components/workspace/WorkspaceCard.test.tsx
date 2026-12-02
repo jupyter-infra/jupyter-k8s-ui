@@ -323,10 +323,10 @@ describe('WorkspaceCard open controls', () => {
     expect(within(dialog).getByRole('link', { name: 'Open in Kiro' }).getAttribute('href')).toBe(KIRO);
     expect(within(dialog).getByText('kubectl workspace ssh-config --write --context eks-demo --cluster-name eks-demo')).toBeDefined();
     expect(within(dialog).getByText('ssh test-ws.default.eks-demo.jk8s')).toBeDefined();
-    expect(within(dialog).getByText('kubectl workspace open test-ws -n default --editor kiro')).toBeDefined();
+    expect(within(dialog).getByText('kubectl workspace open test-ws -n default --context eks-demo --editor kiro')).toBeDefined();
   });
 
-  test("the setup entry closes the menu and opens the dialog under its own title, which ends with every editor's button", async () => {
+  test("the setup entry closes the menu and opens the dialog under its own title; it ends with every editor's button and a click on one leaves it as it is", async () => {
     await renderCard(sshWorkspace());
     await openKebab();
     await act(async () => {
@@ -340,10 +340,14 @@ describe('WorkspaceCard open controls', () => {
         .map((link) => link.getAttribute('href')),
     ).toEqual([VSCODE, CURSOR, KIRO]);
     await waitFor(() => expect(screen.queryByRole('menu', { hidden: true }) === null).toBe(true));
+    // A dialog that rebuilt itself for the clicked editor would drop the button, and the keyboard focus with it.
+    const cursor = within(dialog).getByRole('link', { name: 'Open in Cursor' });
+    cursor.focus();
     await act(async () => {
-      fireEvent.click(within(dialog).getByRole('link', { name: 'Open in Cursor' }));
+      fireEvent.click(cursor);
     });
-    expect(within(screen.getByRole('dialog')).getByRole('heading', { name: 'Open in Cursor' })).toBeDefined();
+    expect(within(screen.getByRole('dialog')).getByRole('heading', { name: 'Remote access setup' })).toBeDefined();
+    expect(document.activeElement === cursor && cursor.isConnected).toBe(true);
   });
 
   test('a dialog open while the workspace stops stays closed once the workspace runs again', async () => {

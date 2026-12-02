@@ -30,8 +30,9 @@ interface EditorButtonsProps {
   size?: 'small' | 'medium';
 }
 
-// One button per editor, with its logo and its name. A button is a link, so the browser hands the scheme to the
-// desktop app; its click also opens the setup dialog, since a page cannot tell whether the machine is set up.
+// A button is a link, so the browser hands the scheme to the desktop app. Its click also opens the setup dialog,
+// since a page cannot tell whether the computer is set up; inside the open dialog it changes nothing, so the
+// keyboard focus stays on the button.
 function EditorButtons({ actions, alias, size = 'small' }: EditorButtonsProps) {
   return (
     <>
@@ -41,7 +42,7 @@ function EditorButtons({ actions, alias, size = 'small' }: EditorButtonsProps) {
           component="a"
           href={editorRemoteLink(editor, alias)}
           aria-label={strings.remote.openIn(EDITOR_INFO[editor].name)}
-          onClick={() => actions.openDialog(editor)}
+          onClick={actions.dialog.open ? undefined : () => actions.openDialog(editor)}
           size={size}
           variant="outlined"
           color="inherit"
