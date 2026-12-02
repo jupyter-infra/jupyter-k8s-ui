@@ -181,7 +181,7 @@ export function SetupDialog({ workspace, clusterName, actions }: SetupDialogProp
           {strings.remote.aliasNote(clusterName)}
         </Typography>
       </DialogContent>
-      <DialogActions sx={{ px: 3, pb: 2 }}>
+      <DialogActions sx={{ px: 3, pb: 2, justifyContent: editor ? 'flex-end' : 'space-between' }}>
         <Button onClick={actions.closeDialog} variant="outlined">
           {strings.common.close}
         </Button>
@@ -190,7 +190,7 @@ export function SetupDialog({ workspace, clusterName, actions }: SetupDialogProp
             {strings.remote.openIn(editorName)}
           </Button>
         ) : (
-          <EditorButtons actions={actions} alias={alias} size="medium" />
+          <OpenInEditors actions={actions} size="medium" />
         )}
       </DialogActions>
     </Dialog>
