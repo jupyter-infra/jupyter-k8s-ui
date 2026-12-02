@@ -304,7 +304,7 @@ test-client: ## Run client unit tests.
 ##@ E2E Testing
 
 # Public GHCR images (no auth required)
-# Operator release the rig runs; images pinned to the chart's appVersion. Update when the CRD contract changes.
+# Operator release the e2e tests run against; the images follow the chart's version. Update when the CRD contract changes.
 E2E_CHART_VERSION ?= 0.5.0
 E2E_CONTROLLER_REPO ?= ghcr.io/jupyter-infra/jupyter-k8s-controller
 E2E_CONTROLLER_TAG ?= v$(E2E_CHART_VERSION)
