@@ -192,6 +192,8 @@ export const strings = {
     advancedValidateRequestFailed: 'Validation request failed — the server may be unreachable.',
     advancedSyntaxOk: 'YAML syntax',
     advancedSchemaOk: 'Schema',
+    advancedSharingTypePinned: (tmpl: string, field: 'accessType' | 'ownershipType', pinned: 'Public' | 'OwnerOnly') =>
+      `Template "${tmpl}" fixes ${field} to ${pinned}. Set it to ${pinned} or remove the line, or validation will reject it.`,
     advancedImageNotAllowed: (tmpl: string) => `Current image isn't in template "${tmpl}"'s allowed list — pick from the list or validation may reject it.`,
     advancedSaveCreate: 'Create Workspace',
     advancedSaveEdit: 'Save Changes',
@@ -216,6 +218,11 @@ export const strings = {
     guidanceIdleRequired: 'Required',
     guidanceIdleOptional: 'Optional',
     guidanceIdleTimeout: 'Timeout (minutes)',
+    guidanceSharing: 'Sharing',
+    guidanceAccessType: 'Access',
+    guidanceOwnershipType: 'Ownership',
+    // e.g. "OwnerOnly (fixed)" when the template pins it, "Public (default)" otherwise.
+    guidanceSharingValue: (value: string, pinned: boolean) => `${value} (${pinned ? 'fixed' : 'default'})`,
   },
 
   kubectl: {

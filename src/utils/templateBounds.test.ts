@@ -10,6 +10,8 @@ import {
   shouldEmitAccelerator,
   allResourceAxesPinned,
   buildCreateResources,
+  sharingTypeViolations,
+  templateSharingTypes,
 } from './templateBounds';
 import type { WorkspaceTemplate, WorkspaceTemplateSpec, DiscoveredTemplate } from '../types';
 import { STATIC_DEFAULTS, resourceBounds, RESOURCE_DEFAULTS, IDLE_SHUTDOWN_DEFAULTS, DEFAULT_TEMPLATE_LABEL } from '../constants';
@@ -248,6 +250,34 @@ describe('resolveTemplateControls — access seed', () => {
   test('a pinned ownershipType with no default is Public, not the unpinned OwnerOnly fallback', () => {
     const r = resolveTemplateControls(tmpl({ allowCustomOwnershipType: false }));
     expect(r.ownershipType).toBe('Public');
+  });
+});
+
+describe('templateSharingTypes', () => {
+  test('an unset defaultAccessType follows the ownership type even when not pinned', () => {
+    expect(templateSharingTypes({ defaultOwnershipType: 'OwnerOnly' })).toEqual({
+      access: { value: 'OwnerOnly', pinned: false },
+      ownership: { value: 'OwnerOnly', pinned: false },
+    });
+  });
+});
+
+describe('sharingTypeViolations', () => {
+  const pinned = tmpl({ defaultAccessType: 'OwnerOnly', allowCustomAccessType: false, defaultOwnershipType: 'OwnerOnly', allowCustomOwnershipType: false });
+
+  test('flags each field set to a value other than its pin', () => {
+    expect(sharingTypeViolations({ accessType: 'Public', ownershipType: 'Public' }, pinned)).toEqual([
+      { field: 'accessType', pinned: 'OwnerOnly' },
+      { field: 'ownershipType', pinned: 'OwnerOnly' },
+    ]);
+  });
+
+  test('an unset field passes: the operator fills it from the template', () => {
+    expect(sharingTypeViolations({}, pinned)).toEqual([]);
+  });
+
+  test('a field the template leaves free is never flagged', () => {
+    expect(sharingTypeViolations({ accessType: 'Public' }, tmpl({ defaultAccessType: 'OwnerOnly' }))).toEqual([]);
   });
 });
 

@@ -309,17 +309,48 @@ function resolveIdle(template: WorkspaceTemplate): IdleControls {
   };
 }
 
-// The value a template pins a workspace's sharing types to, or null when it leaves them
-// free. Mirrors the operator's effective values (pinned_fields_validator.go): an unset
-// defaultOwnershipType means Public, an unset defaultAccessType means the ownership type.
+// A template's sharing types as the operator applies them (pinned_fields_validator.go):
+// an unset defaultOwnershipType means Public, an unset defaultAccessType means the
+// ownership type. `pinned` when allowCustom{Access,Ownership}Type is false — the operator
+// then rejects any other value.
+export interface TemplateSharingTypes {
+  access: { value: AccessType; pinned: boolean };
+  ownership: { value: OwnershipType; pinned: boolean };
+}
+
+export function templateSharingTypes(spec: WorkspaceTemplate['spec']): TemplateSharingTypes {
+  const ownership = normalizeOwnership(spec.defaultOwnershipType) ?? 'Public';
+  return {
+    access: { value: normalizeAccess(spec.defaultAccessType) ?? ownership, pinned: spec.allowCustomAccessType === false },
+    ownership: { value: ownership, pinned: spec.allowCustomOwnershipType === false },
+  };
+}
+
+// The value a template pins a workspace's sharing types to, or null when it leaves them free.
 function pinnedOwnershipType(spec: WorkspaceTemplate['spec']): OwnershipType | null {
-  if (spec.allowCustomOwnershipType !== false) return null;
-  return normalizeOwnership(spec.defaultOwnershipType) ?? 'Public';
+  const { ownership } = templateSharingTypes(spec);
+  return ownership.pinned ? ownership.value : null;
 }
 
 export function pinnedAccessType(spec: WorkspaceTemplate['spec']): AccessType | null {
-  if (spec.allowCustomAccessType !== false) return null;
-  return normalizeAccess(spec.defaultAccessType) ?? normalizeOwnership(spec.defaultOwnershipType) ?? 'Public';
+  const { access } = templateSharingTypes(spec);
+  return access.pinned ? access.value : null;
+}
+
+// The sharing fields an advanced-editor spec sets to a value its template pins to another
+// one. Advisory only (the dry-run is authoritative). A field the spec leaves unset is fine:
+// the operator's defaulter fills it from the template.
+export function sharingTypeViolations(
+  spec: { accessType?: unknown; ownershipType?: unknown } | null | undefined,
+  template: WorkspaceTemplate | null,
+): Array<{ field: 'accessType' | 'ownershipType'; pinned: AccessType }> {
+  if (!spec || !template) return [];
+  const { access, ownership } = templateSharingTypes(template.spec);
+  const out: Array<{ field: 'accessType' | 'ownershipType'; pinned: AccessType }> = [];
+  if (access.pinned && spec.accessType !== undefined && spec.accessType !== access.value) out.push({ field: 'accessType', pinned: access.value });
+  if (ownership.pinned && spec.ownershipType !== undefined && spec.ownershipType !== ownership.value)
+    out.push({ field: 'ownershipType', pinned: ownership.value });
+  return out;
 }
 
 function normalizeAccess(value: string | undefined): AccessType | null {
