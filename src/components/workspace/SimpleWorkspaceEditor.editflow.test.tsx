@@ -327,6 +327,23 @@ describe('SimpleWorkspaceEditor', () => {
     expect(lastPayload().idleShutdown).toEqual({ enabled: true, timeoutInMinutes: 30, detection });
   });
 
+  test('template pinned to OwnerOnly after creation: conform sets Private, banner discloses it, save sends it', async () => {
+    // The operator re-checks the pin on update and the toggle is locked, so a stored Public
+    // workspace could never save under this template without the conform.
+    templatesResponse = {
+      items: [tmpl({ displayName: 'EKS', defaultAccessType: 'OwnerOnly', allowCustomAccessType: false })],
+      access: { user: 'ok', shared: 'ok' },
+      namespaces: { own: 'user-ns', shared: 'shared-ns' },
+    };
+    await renderEditor(baseWorkspace({ templateRef: { name: 'eks-oidc', namespace: 'shared-ns' }, accessType: 'Public' }));
+    await screen.findByText(/^resources$/i);
+    expect(screen.getByText(strings.workspace.editConformAccessType('Public', 'Private'))).toBeTruthy();
+    expect((screen.getByRole('button', { name: /^public$/i }) as HTMLButtonElement).disabled).toBe(true);
+    save();
+    await waitFor(() => expect(updateSpy).toHaveBeenCalledTimes(1));
+    expect(lastPayload().accessType).toBe('OwnerOnly');
+  });
+
   test('fixed-image conform-on-load sends the conformed image on save', async () => {
     // Template pins a fixed image (no allowedImages, no custom) whose defaultImage drifted
     // from what the workspace stores. conform-on-load rewrites the stored image to the
