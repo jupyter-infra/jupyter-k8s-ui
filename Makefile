@@ -314,11 +314,6 @@ E2E_CHART_SOURCE ?= oci://ghcr.io/jupyter-infra/charts/jupyter-k8s
 # Image for workspace pods is injected by the default WorkspaceTemplate fixture
 # (e2e/fixtures/default-template.yaml). No need to pass it to the test.
 E2E_WORKSPACE_IMAGE ?= nginx:latest
-# The platform of the images loaded into the Kind node, which runs the host's architecture.
-E2E_PLATFORM ?= linux/$(shell uname -m | sed -e 's/x86_64/amd64/' -e 's/aarch64/arm64/')
-# Scratch directory for the image archives, under the repository: finch mounts the home directory into its VM
-# but not /tmp, so a /tmp path is invisible to the build and to the save.
-E2E_IMAGE_DIR ?= $(CURDIR)/node_modules/.cache/kind-images
 E2E_KIND_CLUSTER ?= jupyter-k8s-dev
 E2E_SERVER_PORT ?= 8091
 E2E_SERVER_PID_FILE := /tmp/jupyter-k8s-ui-e2e-server-$(E2E_SERVER_PORT).pid
@@ -363,13 +358,13 @@ setup-e2e: ## Create Kind cluster and install cert-manager.
 # this because it loads LOCALLY-BUILT single-platform images, not multi-arch pulls.)
 # Args: $(1)=image ref  $(2)=short name for the tar file.
 define load_image_e2e
-	@$(CONTAINER_TOOL) pull --platform $(E2E_PLATFORM) $(1)
-	@mkdir -p $(E2E_IMAGE_DIR)/$(2)
-	@printf 'FROM %s\n' "$(1)" > $(E2E_IMAGE_DIR)/$(2)/Dockerfile
-	$(CONTAINER_TOOL) build --platform=$(E2E_PLATFORM) -t $(1) -f $(E2E_IMAGE_DIR)/$(2)/Dockerfile $(E2E_IMAGE_DIR)/$(2)
-	$(CONTAINER_TOOL) save $(1) -o $(E2E_IMAGE_DIR)/$(2).tar
-	$(KIND) load image-archive $(E2E_IMAGE_DIR)/$(2).tar --name $(E2E_KIND_CLUSTER)
-	@rm -rf $(E2E_IMAGE_DIR)/$(2).tar $(E2E_IMAGE_DIR)/$(2)
+	@$(CONTAINER_TOOL) pull --platform linux/amd64 $(1)
+	@mkdir -p /tmp/kind-images/$(2)
+	@printf 'FROM %s\n' "$(1)" > /tmp/kind-images/$(2)/Dockerfile
+	$(CONTAINER_TOOL) build --platform=linux/amd64 -t $(1) -f /tmp/kind-images/$(2)/Dockerfile /tmp/kind-images/$(2)
+	$(CONTAINER_TOOL) save $(1) -o /tmp/kind-images/$(2).tar
+	$(KIND) load image-archive /tmp/kind-images/$(2).tar --name $(E2E_KIND_CLUSTER)
+	@rm -rf /tmp/kind-images/$(2).tar /tmp/kind-images/$(2)
 endef
 
 .PHONY: load-images-e2e
