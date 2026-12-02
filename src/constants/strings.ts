@@ -253,7 +253,6 @@ export const strings = {
     setup: 'Setup instructions',
     setupTitle: 'Remote access setup',
     remoteAccess: 'Remote access',
-    remoteAccessPending: 'Shown once the workspace is running',
     remoteAccessOwnerOnly: 'Available to the owner only',
     remoteAccessPlatform: "Through the platform's own tools",
     remoteAccessDisabled: 'Not enabled',

@@ -76,18 +76,19 @@ test.describe('Remote access over SSH', () => {
     await expect(dialog.getByText(`kubectl workspace open ${SSH_WS} -n default`)).toBeVisible();
   });
 
-  test('a workspace without the SSH route gets no open control, a menu without the section, and its row reads Not enabled', async ({ page }) => {
+  test('a browser workspace without the SSH route gets no editor buttons, a menu without the section, and no Remote access row', async ({ page }) => {
     const card = await createFromTemplate(page, /select default template/i, PLAIN_WS);
     await expect(card.getByRole('link', { name: /open in/i })).toHaveCount(0);
     await card.getByRole('button', { name: /more options/i }).click();
     await expect(page.getByRole('menu').getByText('Remote access', { exact: true })).toHaveCount(0);
     await page.keyboard.press('Escape');
     await page.goto(`/workspace/${PLAIN_WS}`);
-    await expect(page.getByText('Not enabled', { exact: true })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Information' })).toBeVisible();
+    await expect(page.getByText('Remote access', { exact: true })).toHaveCount(0);
     await expect(page.getByRole('link', { name: /open in/i })).toHaveCount(0);
   });
 
-  test('stopping the SSH workspace clears the field and the row waits for it to run again', async ({ page }) => {
+  test('stopping the SSH workspace clears the field, and its page has neither the panel nor a reason', async ({ page }) => {
     await page.goto('/');
     await page.getByRole('button', { name: /all/i }).click();
     const card = cardByName(page, SSH_WS);
@@ -96,6 +97,7 @@ test.describe('Remote access over SSH', () => {
     await expect(card.getByRole('link', { name: /open in/i })).toHaveCount(0);
     expect(kubectlGet(`workspace ${SSH_WS}`, '{.status.connectionTypes}')).toBe('');
     await page.goto(`/workspace/${SSH_WS}`);
-    await expect(page.getByText('Shown once the workspace is running', { exact: true })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Information' })).toBeVisible();
+    await expect(page.getByText('Remote access', { exact: true })).toHaveCount(0);
   });
 });

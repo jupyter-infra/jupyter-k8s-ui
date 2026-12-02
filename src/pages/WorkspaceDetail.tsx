@@ -30,7 +30,7 @@ import {
   formatCpuCores,
   formatMemoryGiB,
 } from '../utils';
-import { RemoteAccessControls, RemoteAccessDialog, RemoteAccessReason } from '../components/workspace/RemoteAccess';
+import { RemoteAccessControls, RemoteAccessDialog, remoteAccessReason } from '../components/workspace/RemoteAccess';
 import { hasBrowserUI } from '../components/icons/appTypeLogo';
 import type { Workspace, WorkspaceCondition } from '../types';
 import { strings, ACCELERATOR_LABELS } from '../constants';
@@ -115,8 +115,9 @@ function WorkspaceDetailContent({ workspace }: { workspace: Workspace }) {
   const startMutation = useStartWorkspace();
   const stopMutation = useStopWorkspace();
   const remote = useRemoteAccessActions(workspace);
-  // The panel holds the remote access actions; without any, the Information table states the reason instead.
+  // The panel holds the remote access actions; where a workspace has no way in, the Information table says why.
   const sshOffered = !remote.isLoading && remote.state === 'ssh';
+  const remoteReason = remoteAccessReason(workspace, remote);
 
   const workspaceStatus = getWorkspaceStatus(workspace);
   const { label: statusLabel } = getWorkspaceStatusLabel(workspace);
@@ -223,7 +224,7 @@ function WorkspaceDetailContent({ workspace }: { workspace: Workspace }) {
               />
               <InfoRow label="Template" value={<Chip size="small" label={workspace.spec.templateRef?.name ?? 'none'} variant="outlined" />} />
               <InfoRow label="Access" value={<Chip size="small" label={workspace.spec.accessType === 'Public' ? 'Public' : 'Private'} variant="outlined" />} />
-              {!sshOffered && <InfoRow label={strings.remote.remoteAccess} value={<RemoteAccessReason actions={remote} />} />}
+              {remoteReason !== undefined && <InfoRow label={strings.remote.remoteAccess} value={remoteReason} />}
               <InfoRow
                 label="Idle shutdown"
                 value={

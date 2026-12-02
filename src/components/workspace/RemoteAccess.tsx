@@ -5,13 +5,13 @@ import type { Editor } from '../../constants';
 import { editorOrder, editorRemoteLink, kubectlOpenCommand, sshAlias, sshCommand, sshConfigCommand } from '../../utils';
 import type { RemoteAccessActions } from '../../hooks';
 import { editorIcon } from '../icons/editorIcon';
+import { hasBrowserUI } from '../icons/appTypeLogo';
 import type { RemoteAccessState } from '../../utils';
 import { NamespacedLink } from '../ui/NamespacedLink';
 import { CopyIconButton } from '../ui/CopyButton';
 import styles from './RemoteAccess.module.css';
 
-const REMOTE_ACCESS_TEXT: Record<Exclude<RemoteAccessState, 'ssh'>, string> = {
-  pending: strings.remote.remoteAccessPending,
+const REMOTE_ACCESS_TEXT: Record<Exclude<RemoteAccessState, 'ssh' | 'pending'>, string> = {
   ownerOnly: strings.remote.remoteAccessOwnerOnly,
   platform: strings.remote.remoteAccessPlatform,
   none: strings.remote.remoteAccessDisabled,
@@ -76,11 +76,13 @@ export function OpenInEditors({ actions, size }: { actions: RemoteAccessActions;
   );
 }
 
-// Why the viewer has no way in over SSH, for the detail page's Remote access row. Empty while the viewer's identity
-// is still on its way, so the row never paints a reason and swaps it afterwards.
-export function RemoteAccessReason({ actions }: { actions: RemoteAccessActions }) {
-  if (actions.isLoading || actions.state === 'ssh') return null;
-  return <>{REMOTE_ACCESS_TEXT[actions.state]}</>;
+// Why a running workspace offers the viewer no way in, for the detail page's Remote access row. Undefined where
+// there is nothing to explain: a browser app has its web open, and no workspace has a way in while it is not
+// running. Undefined too while the viewer's identity is on its way, so the row never paints a reason and swaps it.
+export function remoteAccessReason(workspace: Workspace, actions: RemoteAccessActions): string | undefined {
+  if (actions.isLoading || actions.state === 'ssh' || actions.state === 'pending') return undefined;
+  if (hasBrowserUI(workspace.spec.appType)) return undefined;
+  return REMOTE_ACCESS_TEXT[actions.state];
 }
 
 // The content of the detail page's Remote access panel: each way in under its caption, the editors and the command

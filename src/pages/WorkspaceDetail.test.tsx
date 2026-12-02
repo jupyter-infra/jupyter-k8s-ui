@@ -94,11 +94,13 @@ describe('WorkspaceDetail remote access row', () => {
     expect(screen.queryByRole('button', { name: /open workspace/i })).toBeNull();
   });
 
-  test("while the viewer is unknown the row shows nothing, not the owner's own private workspace as another owner's", async () => {
+  test("while the viewer is unknown the page gives no reason, not the owner's own private workspace as another owner's", async () => {
     const fetchSpy = spyOn(globalThis, 'fetch').mockImplementation(() => new Promise(() => {}));
     try {
-      await renderDetail(makeWorkspace({ owner: 'alice', spec: { accessType: 'OwnerOnly' }, status: sshWorkspace().status }), { viewerKnown: false });
-      expect(await screen.findByText('Remote access')).toBeDefined();
+      const ownVSCode = makeWorkspace({ owner: 'alice', spec: { accessType: 'OwnerOnly', appType: 'vscode' }, status: sshWorkspace().status });
+      await renderDetail(ownVSCode, { viewerKnown: false });
+      expect(await screen.findByText('Information')).toBeDefined();
+      expect(screen.queryAllByText('Remote access')).toHaveLength(0);
       expect(screen.queryByText('Available to the owner only')).toBeNull();
       expect(screen.queryByRole('link', { name: /open in vs code/i })).toBeNull();
     } finally {
@@ -114,15 +116,15 @@ describe('WorkspaceDetail remote access row', () => {
     cleanup();
     getClusterAccess.mockImplementationOnce(() => new Promise(() => {}));
     await renderDetail(sshWorkspace(), { queryClient });
-    expect(await screen.findByText('Remote access')).toBeDefined();
+    expect(await screen.findByText('Information')).toBeDefined();
     expect(screen.queryByText('kubectl workspace open test-ws -n team-b')).toBeNull();
     expect(screen.queryByRole('link', { name: /open in vs code/i })).toBeNull();
   });
 
-  test('while the cluster access answer is pending the row shows neither the link nor the command', async () => {
+  test('while the cluster access answer is pending the page shows neither the link nor the command', async () => {
     getClusterAccess.mockImplementationOnce(() => new Promise(() => {}));
     await renderDetail(sshWorkspace());
-    expect(await screen.findByText('Remote access')).toBeDefined();
+    expect(await screen.findByText('Information')).toBeDefined();
     expect(screen.queryByRole('link', { name: /open in vs code/i })).toBeNull();
     expect(screen.queryByText('kubectl workspace open test-ws -n team-b')).toBeNull();
   });
@@ -139,13 +141,15 @@ describe('WorkspaceDetail remote access row', () => {
     expect(screen.queryAllByRole('button', { name: 'Setup instructions' })).toHaveLength(0);
   });
 
+  // The reasons show on a workspace that has no browser UI to open instead, the vscode app type.
   test.each([
-    ['a status without the field', 'Not enabled', makeWorkspace({ owner: 'alice' })],
+    ['a status without the field', 'Not enabled', makeWorkspace({ owner: 'alice', spec: { appType: 'vscode' } })],
     [
       'an editor type without the SSH route',
       "Through the platform's own tools",
       makeWorkspace({
         owner: 'alice',
+        spec: { appType: 'vscode' },
         status: {
           accessURL: 'https://ws.example.com',
           conditions: [{ type: 'Available', status: 'True', reason: 'Ready', message: '' }],
@@ -158,7 +162,7 @@ describe('WorkspaceDetail remote access row', () => {
       'Available to the owner only',
       makeWorkspace({
         owner: 'bob',
-        spec: { accessType: 'OwnerOnly' },
+        spec: { accessType: 'OwnerOnly', appType: 'vscode' },
         status: {
           accessURL: 'https://ws.example.com',
           conditions: [{ type: 'Available', status: 'True', reason: 'Ready', message: '' }],
@@ -166,21 +170,31 @@ describe('WorkspaceDetail remote access row', () => {
         },
       }),
     ],
-    [
-      'a stopped workspace',
-      'Shown once the workspace is running',
-      makeWorkspace({
-        owner: 'alice',
-        spec: { desiredStatus: 'Stopped' },
-        status: { conditions: [{ type: 'Stopped', status: 'True', reason: 'Stopped', message: '' }] },
-      }),
-    ],
-  ])('%s reads "%s" and offers no SSH control', async (_label, text, ws) => {
+  ])('a running VS Code workspace with %s reads "%s" and offers no SSH control', async (_label, text, ws) => {
     getClusterAccess.mockClear();
     await renderDetail(ws);
     expect(await screen.findByText(text)).toBeDefined();
     expect(screen.queryByRole('link', { name: /open in vs code/i })).toBeNull();
     expect(screen.queryByRole('button', { name: /copy ssh command/i })).toBeNull();
+    expect(getClusterAccess).not.toHaveBeenCalled();
+  });
+
+  test.each([
+    ['a browser app without the SSH route', makeWorkspace({ owner: 'alice' })],
+    [
+      'a stopped VS Code workspace',
+      makeWorkspace({
+        owner: 'alice',
+        spec: { appType: 'vscode', desiredStatus: 'Stopped' },
+        status: { conditions: [{ type: 'Stopped', status: 'True', reason: 'Stopped', message: '' }] },
+      }),
+    ],
+  ])('%s has neither the panel nor a Remote access row', async (_label, ws) => {
+    getClusterAccess.mockClear();
+    await renderDetail(ws);
+    expect(await screen.findByText('Information')).toBeDefined();
+    expect(screen.queryAllByText('Remote access')).toHaveLength(0);
+    expect(screen.queryByRole('link', { name: /open in vs code/i })).toBeNull();
     expect(getClusterAccess).not.toHaveBeenCalled();
   });
 
