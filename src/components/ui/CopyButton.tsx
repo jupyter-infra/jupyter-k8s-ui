@@ -1,6 +1,5 @@
 import { useState } from 'react';
-import { Button, IconButton, Portal, Snackbar, Tooltip } from '@mui/material';
-import type { ButtonProps } from '@mui/material';
+import { IconButton, Portal, Snackbar, Tooltip } from '@mui/material';
 import { Check, ContentCopy, ErrorOutline } from '@mui/icons-material';
 import { strings } from '../../constants';
 import { useCopyToClipboard, type CopyState } from '../../hooks';
@@ -20,7 +19,7 @@ function copyOutcome(state: CopyState) {
   return undefined;
 }
 
-// Both variants keep their label and show the outcome as icon and color. Screen readers hear it from this live
+// The button keeps its label and shows the outcome as icon and color. Screen readers hear it from this live
 // region, since a control renamed after the click is announced inconsistently.
 function CopyStatus({ state }: { state: CopyState }) {
   return (
@@ -40,25 +39,6 @@ export function CopyIconButton({ text, label }: CopyProps) {
           {outcome?.icon ?? <ContentCopy fontSize="small" />}
         </IconButton>
       </Tooltip>
-      <CopyStatus state={state} />
-    </>
-  );
-}
-
-export function CopyButton({ text, label, size, variant }: CopyProps & Pick<ButtonProps, 'size' | 'variant'>) {
-  const [state, copy] = useCopyToClipboard();
-  const outcome = copyOutcome(state);
-  return (
-    <>
-      <Button
-        size={size}
-        variant={variant}
-        color={outcome?.color ?? 'primary'}
-        startIcon={outcome?.icon ?? <ContentCopy fontSize="small" />}
-        onClick={() => copy(text)}
-      >
-        {label}
-      </Button>
       <CopyStatus state={state} />
     </>
   );

@@ -1,8 +1,7 @@
 import { useState } from 'react';
 import { Box, Typography, Button, Alert, CircularProgress, Stack, Paper, ToggleButtonGroup, ToggleButton, Chip } from '@mui/material';
-import { Download } from '@mui/icons-material';
+import { ContentCopy, Check, Download } from '@mui/icons-material';
 import { useClusterAccess } from '../api';
-import { CopyButton } from '../components/ui/CopyButton';
 import { strings } from '../constants';
 import type { ClusterAccessInfo } from '../types';
 import styles from './KubectlAccess.module.css';
@@ -83,9 +82,16 @@ KUBECONFIG_SETUP`;
 export function KubectlAccess() {
   const { data, isLoading, error } = useClusterAccess();
   const [os, setOs] = useState<OS>('mac');
+  const [copied, setCopied] = useState(false);
 
   const script = data ? generateScript(data, os) : '';
   const issuerHostname = data ? (URL.canParse(data.oidcIssuerUrl) ? new URL(data.oidcIssuerUrl).hostname : data.oidcIssuerUrl) : '';
+
+  const handleCopy = async () => {
+    await navigator.clipboard.writeText(script);
+    setCopied(true);
+    setTimeout(() => setCopied(false), 2000);
+  };
 
   const handleDownload = () => {
     if (!data) return;
@@ -173,7 +179,15 @@ export function KubectlAccess() {
             <ToggleButton value="windows">{strings.kubectl.osWindows}</ToggleButton>
           </ToggleButtonGroup>
           <Stack direction="row" spacing={1}>
-            <CopyButton text={script} label={strings.common.copy} size="small" variant="contained" />
+            <Button
+              size="small"
+              variant="contained"
+              startIcon={copied ? <Check /> : <ContentCopy />}
+              onClick={handleCopy}
+              color={copied ? 'success' : 'primary'}
+            >
+              {copied ? strings.kubectl.copied : strings.kubectl.copy}
+            </Button>
             <Button size="small" startIcon={<Download />} onClick={handleDownload} color="secondary">
               {strings.kubectl.download}
             </Button>
