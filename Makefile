@@ -310,7 +310,7 @@ E2E_CONTROLLER_IMAGE := $(E2E_CONTROLLER_REPO):$(E2E_CONTROLLER_TAG)
 E2E_ROTATOR_IMAGE ?= ghcr.io/jupyter-infra/jupyter-k8s-rotator:latest
 E2E_CHART_SOURCE ?= oci://ghcr.io/jupyter-infra/charts/jupyter-k8s
 # Update when CRD contract changes
-E2E_CHART_VERSION ?= 0.1.2
+E2E_CHART_VERSION ?= 0.5.0
 # Image for workspace pods is injected by the default WorkspaceTemplate fixture
 # (e2e/fixtures/default-template.yaml). No need to pass it to the test.
 E2E_WORKSPACE_IMAGE ?= nginx:latest
