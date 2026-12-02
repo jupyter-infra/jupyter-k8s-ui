@@ -6,7 +6,7 @@
 // + submit logic — this component is deliberately dumb.
 //
 // Decisions embedded here:
-// - one toggle drives accessType only
+// - one toggle drives accessType only; locked when the template pins accessType
 // - storage read-only on edit
 // - idle three states:
 //   - Unavailable → no controls
@@ -212,13 +212,25 @@ export function WorkspaceResourceForm({ controls, values, onChange, storageReadO
           <Typography variant="subtitle2">{ws.sectionSettings}</Typography>
 
           <Stack direction="row" alignItems="center" justifyContent="space-between">
-            <Typography variant="body2">{ws.accessQuestion}</Typography>
+            <Stack>
+              <Stack direction="row" alignItems="center" spacing={0.5}>
+                <Typography variant="body2">{ws.accessQuestion}</Typography>
+                {controls.accessPinnedBy && <LockOutlined color="disabled" fontSize="small" data-testid="access-locked-icon" />}
+              </Stack>
+              {controls.accessPinnedBy && (
+                <Typography variant="caption" color="text.secondary">
+                  {ws.accessPinnedHint(controls.accessPinnedBy, controls.accessType)}
+                </Typography>
+              )}
+            </Stack>
             <ToggleButtonGroup
               value={values.accessType}
               exclusive
               onChange={(_, v) => {
                 if (v) onChange('accessType', v);
               }}
+              disabled={Boolean(controls.accessPinnedBy)}
+              aria-label={ws.accessQuestion}
               size="small"
             >
               <ToggleButton value="Public">{common.public}</ToggleButton>

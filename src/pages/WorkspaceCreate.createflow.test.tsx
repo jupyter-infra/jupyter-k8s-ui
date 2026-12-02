@@ -4,6 +4,7 @@ import { render, screen, cleanup, fireEvent, waitFor, act } from '@testing-libra
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter, useLocation } from 'react-router-dom';
 import { AuthProvider } from '../context/AuthContext';
+import { strings } from '../constants';
 import type { AdvancedWorkspacePayload, CreateWorkspaceRequest, DiscoveredTemplate, DiscoveryResponse } from '../types';
 
 // Capture what the advanced create path actually sends to the API.
@@ -269,6 +270,33 @@ describe('template-aware simple create', () => {
     const p = lastSimplePayload();
     expect(p.accessType).toBe('OwnerOnly'); // toggle → accessType
     expect(p.ownershipType).toBe('OwnerOnly'); // template default, NOT driven by the toggle
+  });
+
+  test('a template pinning accessType locks the toggle and submits the pin over an earlier choice', async () => {
+    templatesResponse = {
+      items: [
+        tmplFixture({ defaultAccessType: 'Public' }, 'free-tmpl'),
+        tmplFixture({ defaultAccessType: 'Public', allowCustomAccessType: false }, 'shared-tmpl'),
+      ],
+      access: { user: 'ok', shared: 'ok' },
+      namespaces: { own: 'user-ns', shared: 'shared-ns' },
+    };
+    await renderCreate();
+    // Only the pinned card says what its workspaces are.
+    expect(await screen.findByText(strings.workspace.templatePinnedAccess('Public'))).toBeTruthy();
+    expect(screen.queryAllByText(/^(private|public) workspaces$/i)).toHaveLength(1);
+
+    // Choose Private on the free template, then switch to the card pinned to Public.
+    fireEvent.click(screen.getByRole('button', { name: /select free-tmpl template/i }));
+    fireEvent.click(screen.getByRole('button', { name: /^private$/i }));
+    fireEvent.click(screen.getByRole('button', { name: /select shared-tmpl template/i }));
+
+    expect((screen.getByRole('button', { name: /^private$/i }) as HTMLButtonElement).disabled).toBe(true);
+    expect(screen.getByText(strings.workspace.accessPinnedHint('shared-tmpl', 'Public'))).toBeTruthy();
+    submit();
+
+    await waitFor(() => expect(createSimpleSpy).toHaveBeenCalledTimes(1));
+    expect(lastSimplePayload().accessType).toBe('Public');
   });
 
   test('idle-enabled template create sends a complete idleShutdown block echoing detection', async () => {
