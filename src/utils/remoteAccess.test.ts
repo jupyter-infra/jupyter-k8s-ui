@@ -52,15 +52,23 @@ describe('remoteAccessState', () => {
       'none',
       makeWorkspace({ owner: 'alice', status: { accessURL: '', conditions: available, connectionTypes: ['web-ui'] } }),
     ],
-    // An operator from before the field writes none: the workspace has a browser route only.
+    // No access strategy, or an operator before v0.5.0.
     ['a status without the field', 'none', makeWorkspace({ owner: 'alice', status: { accessURL: 'https://ws.example.com', conditions: available } })],
-    // The operator clears the field outside Running, so nothing is known until then.
-    ['a workspace still starting', 'pending', makeWorkspace({ owner: 'alice', status: { accessURL: '', conditions: progressing, connectionTypes: withSsh } })],
-    ['a stopped workspace', 'pending', makeWorkspace({ owner: 'alice', spec: { desiredStatus: 'Stopped' }, status: { accessURL: '', conditions: stopped } })],
+    // The operator clears the field when the workspace stops, so nothing is known outside Running.
+    [
+      'a workspace still starting',
+      'notRunning',
+      makeWorkspace({ owner: 'alice', status: { accessURL: '', conditions: progressing, connectionTypes: withSsh } }),
+    ],
+    [
+      'a stopped workspace',
+      'notRunning',
+      makeWorkspace({ owner: 'alice', spec: { desiredStatus: 'Stopped' }, status: { accessURL: '', conditions: stopped } }),
+    ],
     // The field survives a failed access probe, but the connection API refuses a workspace that is not Available.
     [
       'a Degraded workspace whose field still lists SSH',
-      'pending',
+      'notRunning',
       makeWorkspace({ owner: 'alice', status: { accessURL: '', conditions: degraded, connectionTypes: withSsh } }),
     ],
   ])('%s -> %s', (_label, expected, workspace) => {

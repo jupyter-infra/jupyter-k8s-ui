@@ -1,5 +1,5 @@
 import type { Workspace } from '../types';
-import { EDITORS, EDITOR_INFO, type Editor } from '../constants/editors';
+import { EDITORS, type Editor } from '../constants/editors';
 import { getWorkspaceStatus, isOwnerOrPublic, isValidK8sName } from './workspace';
 
 // The status.connectionTypes value for SSH over a WebSocket (jupyter-k8s#509).
@@ -45,10 +45,9 @@ export function sshAlias(workspace: Workspace, clusterName: string): string {
 
 export const sshCommand = (alias: string): string => `ssh ${alias}`;
 
-// The editor's Remote-SSH link as `kubectl workspace open --editor <editor>` builds it: the editor's own scheme on
-// the shared path; windowId=_blank opens a new window.
-export const editorRemoteLink = (editor: Editor, alias: string): string =>
-  `${EDITOR_INFO[editor].scheme}://vscode-remote/ssh-remote+${alias}${REMOTE_HOME}?windowId=_blank`;
+// The editor's Remote-SSH link as `kubectl workspace open --editor <editor>` builds it: the editor's own scheme,
+// which is its key in constants/editors.ts, on the shared path; windowId=_blank opens a new window.
+export const editorRemoteLink = (editor: Editor, alias: string): string => `${editor}://vscode-remote/ssh-remote+${alias}${REMOTE_HOME}?windowId=_blank`;
 
 // The editors with `first` moved to the front, for a dialog named after the editor the viewer clicked.
 export function editorOrder(first?: Editor): Editor[] {

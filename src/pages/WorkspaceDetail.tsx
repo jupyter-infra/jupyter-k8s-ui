@@ -25,14 +25,13 @@ import {
   getWorkspaceStatusLabel,
   getStatusChipColor,
   getWorkspaceOwner,
-  isOwnerOrPublic,
   acceleratorLimits,
   formatCpuCores,
   formatMemoryGiB,
 } from '../utils';
 import { RemoteAccessControls, RemoteAccessDialog } from '../components/workspace/RemoteAccess';
 import { remoteAccessReason } from '../components/workspace/remoteAccessReason';
-import { hasBrowserUI } from '../components/icons/appTypeLogo';
+import { canOpenInBrowser } from '../components/workspace/browserOpen';
 import type { Workspace, WorkspaceCondition } from '../types';
 import { strings, ACCELERATOR_LABELS } from '../constants';
 import styles from './WorkspaceDetail.module.css';
@@ -125,7 +124,7 @@ function WorkspaceDetailContent({ workspace }: { workspace: Workspace }) {
   const isRunning = workspace.spec.desiredStatus === 'Running';
   const owner = getWorkspaceOwner(workspace);
   const ownerMatch = checkIsOwner(owner, user?.k8sUser);
-  const canOpen = workspaceStatus === 'Running' && accessURL && isOwnerOrPublic(workspace, user?.k8sUser) && hasBrowserUI(workspace.spec.appType);
+  const canOpen = canOpenInBrowser(workspace, user?.k8sUser);
 
   const handleStart = () => startMutation.mutate(workspace.metadata.name);
   const handleStop = () => stopMutation.mutate(workspace.metadata.name);

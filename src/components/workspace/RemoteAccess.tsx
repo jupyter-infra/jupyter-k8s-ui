@@ -2,17 +2,18 @@ import { Button, Dialog, DialogActions, DialogContent, DialogTitle, Link, Stack,
 import type { Workspace } from '../../types';
 import { strings, EDITORS, EDITOR_INFO } from '../../constants';
 import type { Editor } from '../../constants';
-import { editorOrder, editorRemoteLink, kubectlOpenCommand, sshAlias, sshCommand, sshConfigCommand } from '../../utils';
+import { editorOrder, editorRemoteLink, kubectlOpenCommand, sshCommand, sshConfigCommand } from '../../utils';
 import type { RemoteAccessActions } from '../../hooks';
 import { editorIcon } from '../icons/editorIcon';
 import { NamespacedLink } from '../ui/NamespacedLink';
 import { CopyIconButton } from '../ui/CopyButton';
 import styles from './RemoteAccess.module.css';
 
-// The setup dialog behind a set of controls, rendered once next to them; nothing without an SSH route to set up.
+// The setup dialog behind a set of controls, rendered once next to them; nothing without an alias to set up.
 export function RemoteAccessDialog({ workspace, actions }: { workspace: Workspace; actions: RemoteAccessActions }) {
-  if (actions.clusterName === undefined) return null;
-  return <SetupDialog workspace={workspace} clusterName={actions.clusterName} actions={actions} />;
+  const { clusterName, alias } = actions;
+  if (clusterName === undefined || alias === undefined) return null;
+  return <SetupDialog workspace={workspace} clusterName={clusterName} alias={alias} actions={actions} />;
 }
 
 const EDITOR_BUTTON_SX = {
@@ -56,11 +57,8 @@ function EditorButtons({ actions, alias, size = 'small' }: EditorButtonsProps) {
   );
 }
 
-// The editors a workspace opens in, under one caption; nothing without the SSH route. The dialog the buttons open
-// is the page's RemoteAccessDialog.
-export function OpenInEditors({ actions, size }: { actions: RemoteAccessActions; size?: 'small' | 'medium' }) {
-  const { alias } = actions;
-  if (alias === undefined) return null;
+// The editors after their caption on one line, for the card footer and the setup dialog's footer.
+export function OpenInEditors({ actions, alias, size }: EditorButtonsProps) {
   return (
     <Stack direction="row" alignItems="center" gap={1} flexWrap="wrap">
       <WayCaption>{strings.remote.openInCaption}</WayCaption>
@@ -102,7 +100,7 @@ function WayCaption({ children }: { children: string }) {
   );
 }
 
-export function CommandBlock({ command }: { command: string }) {
+function CommandBlock({ command }: { command: string }) {
   return (
     <Stack direction="row" alignItems="center" gap={1} className={styles.command}>
       <code className={styles.code}>{command}</code>
@@ -115,15 +113,14 @@ interface SetupDialogProps {
   workspace: Workspace;
   // The label of the viewer's SSH entry, the cluster name the Kubectl Access page is configured with.
   clusterName: string;
+  alias: string;
   actions: RemoteAccessActions;
 }
 
-// The setup steps a page cannot check: the editor, kubectl, the plugin, the SSH entry. An editor the viewer clicked
-// comes first in the editor list and names the title and the final button; opened from the setup entry, the dialog
-// ends with every editor's button.
-export function SetupDialog({ workspace, clusterName, actions }: SetupDialogProps) {
+// The setup steps a page cannot check. Opened for an editor, the dialog puts that editor first and ends with its
+// button; opened from the setup entry, it ends with every editor's button.
+function SetupDialog({ workspace, clusterName, alias, actions }: SetupDialogProps) {
   const { open, editor } = actions.dialog;
-  const alias = sshAlias(workspace, clusterName);
   const editors = editorOrder(editor);
   const editorName = editor && EDITOR_INFO[editor].name;
   return (
@@ -194,7 +191,7 @@ export function SetupDialog({ workspace, clusterName, actions }: SetupDialogProp
             {strings.remote.openIn(editorName)}
           </Button>
         ) : (
-          <OpenInEditors actions={actions} size="medium" />
+          <OpenInEditors actions={actions} alias={alias} size="medium" />
         )}
       </DialogActions>
     </Dialog>

@@ -12,12 +12,12 @@ import {
   getStatusChipColor,
   isOwner as checkIsOwner,
   getWorkspaceOwner,
-  isOwnerOrPublic,
   acceleratorLimits,
   formatCpuCores,
   formatMemoryGiB,
 } from '../../utils';
-import { getAppTypeLogo, hasBrowserUI } from '../icons/appTypeLogo';
+import { getAppTypeLogo } from '../icons/appTypeLogo';
+import { canOpenInBrowser } from './browserOpen';
 import { COPY_TOAST_MS, CopyToast } from '../ui/CopyButton';
 import { OpenInEditors, RemoteAccessDialog } from './RemoteAccess';
 import { remoteAccessMenuItems } from './remoteAccessMenu';
@@ -50,7 +50,7 @@ export function WorkspaceCard({ workspace }: WorkspaceCardProps) {
   const owner = getWorkspaceOwner(workspace);
   const ownerMatch = checkIsOwner(owner, user?.k8sUser);
 
-  const canOpen = workspaceStatus === 'Running' && accessURL && isOwnerOrPublic(workspace, user?.k8sUser) && hasBrowserUI(spec.appType);
+  const canOpen = canOpenInBrowser(workspace, user?.k8sUser);
   const remote = useRemoteAccessActions(workspace);
   const [copyState, copy] = useCopyToClipboard(COPY_TOAST_MS);
   const isRunning = spec.desiredStatus === 'Running';
@@ -154,7 +154,7 @@ export function WorkspaceCard({ workspace }: WorkspaceCardProps) {
         <Box className={styles.actions}>
           {remote.alias !== undefined && (
             <Box className={styles.editors}>
-              <OpenInEditors actions={remote} />
+              <OpenInEditors actions={remote} alias={remote.alias} />
             </Box>
           )}
           <Button size="small" startIcon={<Info fontSize="small" />} onClick={handleViewDetails} color="secondary">

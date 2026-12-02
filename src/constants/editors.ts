@@ -1,11 +1,10 @@
 // The desktop editors that open a workspace over SSH through the kubectl-workspace plugin, in the order the controls
 // offer them. The editor buttons, the setup dialog and the commands all read this list, so adding an editor is one entry
-// here and its logo in components/icons/editorIcon.tsx.
+// here and its logo in components/icons/editorIcon.tsx. An entry's key is the URL scheme the editor registers for its
+// Remote-SSH link, `<key>://vscode-remote/ssh-remote+<alias>/...`, which is also the plugin's --editor value.
 
-export interface EditorInfo {
+interface EditorInfo {
   name: string;
-  // The URL scheme the editor registers for its Remote-SSH link, `<scheme>://vscode-remote/ssh-remote+<alias>/...`.
-  scheme: string;
   downloadUrl: string;
   // The editor's Remote-SSH extension, installed separately from the editor: its identifier in the editor's
   // extension gallery, and its page where the gallery has a public one.
@@ -15,14 +14,12 @@ export interface EditorInfo {
 const editors = {
   vscode: {
     name: 'VS Code',
-    scheme: 'vscode',
     downloadUrl: 'https://code.visualstudio.com/',
     extension: { id: 'ms-vscode-remote.remote-ssh', url: 'https://marketplace.visualstudio.com/items?itemName=ms-vscode-remote.remote-ssh' },
   },
-  cursor: { name: 'Cursor', scheme: 'cursor', downloadUrl: 'https://cursor.com/', extension: { id: 'anysphere.remote-ssh' } },
+  cursor: { name: 'Cursor', downloadUrl: 'https://cursor.com/', extension: { id: 'anysphere.remote-ssh' } },
   kiro: {
     name: 'Kiro',
-    scheme: 'kiro',
     downloadUrl: 'https://kiro.dev/',
     extension: { id: 'jeanp413.open-remote-ssh', url: 'https://open-vsx.org/extension/jeanp413/open-remote-ssh' },
   },
