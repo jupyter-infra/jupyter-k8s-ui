@@ -3,9 +3,11 @@ import { expect, type Locator, type Page } from '@playwright/test';
 
 // The e2e Kind cluster, addressed through its kubectl context, so a spec can never target
 // another context by accident.
-export const KIND_CLUSTER = process.env.E2E_KIND_CLUSTER || 'jupyter-k8s-dev';
+// The default matches E2E_KIND_CLUSTER in the Makefile.
+export const KIND_CLUSTER = process.env.E2E_KIND_CLUSTER || 'jupyter-k8s-ui-e2e';
 export const KIND_NODE = `${KIND_CLUSTER}-control-plane`;
-export const KUBECTL = `kubectl --context kind-${KIND_CLUSTER}`;
+export const KUBE_CONTEXT = `kind-${KIND_CLUSTER}`;
+export const KUBECTL = `kubectl --context ${KUBE_CONTEXT}`;
 
 export function kubectlGet(resource: string, jsonpath: string): string {
   return execSync(`${KUBECTL} get ${resource} -o jsonpath='${jsonpath}'`, { stdio: 'pipe' }).toString();

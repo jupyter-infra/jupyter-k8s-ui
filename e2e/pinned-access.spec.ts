@@ -1,7 +1,7 @@
 import { test, expect, type Page } from '@playwright/test';
 import { execFileSync } from 'node:child_process';
 import {
-  KIND_CLUSTER,
+  KUBE_CONTEXT,
   expectOnPath,
   kubectlGet,
   waitForCardStatusByName,
@@ -26,8 +26,9 @@ import {
 const RUN_ID = `e2e-access-${Date.now()}`;
 const CREATE_WS = `${RUN_ID}-create`;
 const DRIFT_WS = `${RUN_ID}-drift`;
-const CONTEXT = `kind-${KIND_CLUSTER}`;
+const CONTEXT = KUBE_CONTEXT;
 const DRIFT_TEMPLATE = 'access-drift-template';
+const E2E_USER = 'system:serviceaccount:default:e2e-test';
 
 const card = (page: Page, displayName: string) => page.getByRole('button', { name: new RegExp(`select ${displayName} template`, 'i') });
 const publicToggle = (page: Page) => page.getByRole('button', { name: /^public$/i });
@@ -46,8 +47,12 @@ function patchDriftTemplate(defaultAccessType: 'Public' | 'OwnerOnly', pinned: f
   );
 }
 
+// The operator lets only the owner delete an OwnerOnly workspace, so delete as the e2e
+// identity that created it.
 function deleteWorkspace(name: string) {
-  execFileSync('kubectl', ['--context', CONTEXT, 'delete', 'workspace', name, '-n', 'default', '--ignore-not-found', '--wait=false'], { stdio: 'pipe' });
+  execFileSync('kubectl', ['--context', CONTEXT, '--as', E2E_USER, 'delete', 'workspace', name, '-n', 'default', '--ignore-not-found', '--wait=false'], {
+    stdio: 'pipe',
+  });
 }
 
 async function fillIdentity(page: Page, name: string) {

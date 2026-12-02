@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
-import { expectOnPath, waitForCardStatusByName } from './test-utils';
+import { expectOnPath, waitForCardStatusByName, KUBE_CONTEXT } from './test-utils';
 import { execFileSync } from 'node:child_process';
 
 // Idle-override DRIFT on edit: a template can flip from permissive (idle optional) to
@@ -15,7 +15,7 @@ import { execFileSync } from 'node:child_process';
 
 const RUN_ID = `e2e-idledrift-${Date.now()}`;
 const WS_NAME = `${RUN_ID}-ws`;
-const CONTEXT = `kind-${process.env.E2E_KIND_CLUSTER || 'jupyter-k8s-dev'}`;
+const CONTEXT = KUBE_CONTEXT;
 const TEMPLATE = 'idle-drift-template';
 
 // Merge-patch the template's idle policy. Merge semantics preserve sibling fields (timeout,
