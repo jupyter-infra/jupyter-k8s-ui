@@ -314,7 +314,9 @@ E2E_CHART_VERSION ?= 0.5.0
 # Image for workspace pods is injected by the default WorkspaceTemplate fixture
 # (e2e/fixtures/default-template.yaml). No need to pass it to the test.
 E2E_WORKSPACE_IMAGE ?= nginx:latest
-E2E_KIND_CLUSTER ?= jupyter-k8s-dev
+# Its own cluster, not the operator repo's dev cluster (DEV_KIND_CLUSTER): this repo
+# creates and deletes it.
+E2E_KIND_CLUSTER ?= jupyter-k8s-ui-e2e
 E2E_SERVER_PORT ?= 8091
 E2E_SERVER_PID_FILE := /tmp/jupyter-k8s-ui-e2e-server-$(E2E_SERVER_PORT).pid
 
