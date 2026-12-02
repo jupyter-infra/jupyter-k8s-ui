@@ -70,9 +70,7 @@ export function OpenInEditors({ actions, size }: { actions: RemoteAccessActions;
   if (alias === undefined) return null;
   return (
     <Stack direction="row" alignItems="center" gap={1} flexWrap="wrap">
-      <Typography variant="caption" color="text.secondary" component="span">
-        {strings.remote.openInCaption}
-      </Typography>
+      <WayCaption>{strings.remote.openInCaption}</WayCaption>
       <EditorButtons actions={actions} alias={alias} size={size} />
     </Stack>
   );
@@ -85,16 +83,31 @@ export function RemoteAccessReason({ actions }: { actions: RemoteAccessActions }
   return <>{REMOTE_ACCESS_TEXT[actions.state]}</>;
 }
 
-// The content of the detail page's Remote access panel: the editors and the ssh command for a terminal. Without an
-// alias label the plugin command stands in, since the page cannot build the alias.
+// The content of the detail page's Remote access panel: each way in under its caption, the editors and the command
+// for a terminal. Without an alias label the plugin command stands in, since the page cannot build the alias.
 export function RemoteAccessControls({ workspace, actions }: { workspace: Workspace; actions: RemoteAccessActions }) {
   const { alias } = actions;
-  if (alias === undefined) return <CommandBlock command={kubectlOpenCommand(workspace)} />;
   return (
-    <Stack gap={1.5}>
-      <OpenInEditors actions={actions} size="medium" />
-      <CommandBlock command={sshCommand(alias)} />
-    </Stack>
+    <div className={styles.ways}>
+      {alias !== undefined && (
+        <>
+          <WayCaption>{strings.remote.openInCaption}</WayCaption>
+          <Stack direction="row" gap={1} flexWrap="wrap">
+            <EditorButtons actions={actions} alias={alias} size="medium" />
+          </Stack>
+        </>
+      )}
+      <WayCaption>{strings.remote.terminalCaption}</WayCaption>
+      <CommandBlock command={alias !== undefined ? sshCommand(alias) : kubectlOpenCommand(workspace)} />
+    </div>
+  );
+}
+
+function WayCaption({ children }: { children: string }) {
+  return (
+    <Typography variant="caption" color="text.secondary" component="span">
+      {children}
+    </Typography>
   );
 }
 

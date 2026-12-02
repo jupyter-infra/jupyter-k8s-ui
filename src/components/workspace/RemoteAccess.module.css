@@ -26,3 +26,11 @@
   font-size: 0.92em;
   white-space: nowrap;
 }
+
+/* The ways into a workspace, one per row: the captions share a column, so the controls line up. */
+.ways {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  align-items: center;
+  gap: 12px 16px;
+}

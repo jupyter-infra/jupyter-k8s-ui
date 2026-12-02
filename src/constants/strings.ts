@@ -246,6 +246,7 @@ export const strings = {
   remote: {
     openIn: (editor: string) => `Open in ${editor}`,
     openInCaption: 'Open in',
+    terminalCaption: 'From a terminal',
     copySsh: 'Copy SSH command',
     sshCopied: 'SSH command copied',
     sshCopyFailed: 'Could not copy the SSH command',
