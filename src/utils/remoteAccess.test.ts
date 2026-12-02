@@ -102,13 +102,14 @@ describe('alias and commands', () => {
     expect(kubectlOpenCommand(workspace)).toBe('kubectl workspace open my.ws -n team-b');
   });
 
-  // The plugin's open launches VS Code by default, so only another editor is named.
+  // The plugin's open launches VS Code by default, so only another editor is named; the dialog knows the cluster
+  // name and pins the kubectl context with it.
   test.each([
-    ['vscode', 'kubectl workspace open my.ws -n team-b'],
-    ['cursor', 'kubectl workspace open my.ws -n team-b --editor cursor'],
-    ['kiro', 'kubectl workspace open my.ws -n team-b --editor kiro'],
+    ['vscode', 'kubectl workspace open my.ws -n team-b --context eks-demo'],
+    ['cursor', 'kubectl workspace open my.ws -n team-b --context eks-demo --editor cursor'],
+    ['kiro', 'kubectl workspace open my.ws -n team-b --context eks-demo --editor kiro'],
   ] as const)('the open command for a dialog named after %s', (editor, command) => {
-    expect(kubectlOpenCommand(workspace, editor)).toBe(command);
+    expect(kubectlOpenCommand(workspace, { editor, context: 'eks-demo' })).toBe(command);
   });
 });
 

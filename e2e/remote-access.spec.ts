@@ -73,7 +73,7 @@ test.describe('Remote access over SSH', () => {
     await expect(dialog.getByRole('heading', { name: 'Remote access setup' })).toBeVisible();
     await expect(dialog.getByText(`kubectl workspace ssh-config --write --context ${KIND_CLUSTER} --cluster-name ${KIND_CLUSTER}`)).toBeVisible();
     await expect(dialog.getByText(`ssh ${ALIAS}`)).toBeVisible();
-    await expect(dialog.getByText(`kubectl workspace open ${SSH_WS} -n default`)).toBeVisible();
+    await expect(dialog.getByText(`kubectl workspace open ${SSH_WS} -n default --context ${KIND_CLUSTER}`, { exact: true })).toBeVisible();
   });
 
   test('a browser workspace without the SSH route gets no editor buttons, a menu without the section, and no Remote access row', async ({ page }) => {

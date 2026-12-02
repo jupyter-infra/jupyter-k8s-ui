@@ -286,7 +286,7 @@ describe('WorkspaceCard open controls', () => {
     expect(screen.queryByRole('button', { name: /^open$/i })).toBeNull();
   });
 
-  test('a click on the VS Code button opens its dialog, whose open command names no editor', async () => {
+  test('a click on the VS Code button opens its dialog, whose open command names the context and no editor', async () => {
     await renderCard(vscodeWorkspace());
     const primary = await screen.findByRole('link', { name: 'Open in VS Code' });
     await act(async () => {
@@ -294,7 +294,7 @@ describe('WorkspaceCard open controls', () => {
     });
     const dialog = screen.getByRole('dialog');
     expect(within(dialog).getByRole('heading', { name: 'Open in VS Code' })).toBeDefined();
-    expect(within(dialog).getByText('kubectl workspace open test-ws -n default')).toBeDefined();
+    expect(within(dialog).getByText('kubectl workspace open test-ws -n default --context eks-demo')).toBeDefined();
   });
 
   test('an editor button opens the dialog named after it, with its download link and its Remote-SSH extension first', async () => {

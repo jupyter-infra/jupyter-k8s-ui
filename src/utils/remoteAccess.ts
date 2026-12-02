@@ -59,8 +59,10 @@ export function editorOrder(first?: Editor): Editor[] {
 // builds the alias with, even where the context already has an entry under another name.
 export const sshConfigCommand = (clusterName: string): string => `kubectl workspace ssh-config --write --context ${clusterName} --cluster-name ${clusterName}`;
 
-// The plugin's `open` launches VS Code unless --editor names another editor.
-export function kubectlOpenCommand(workspace: Workspace, editor?: Editor): string {
-  const command = `kubectl workspace open ${workspace.metadata.name} -n ${workspace.metadata.namespace}`;
+// The plugin's `open` launches VS Code unless --editor names another editor, and looks the workspace up in the
+// current kubectl context unless --context names the one the Kubectl Access script creates for the cluster.
+export function kubectlOpenCommand(workspace: Workspace, { editor, context }: { editor?: Editor; context?: string } = {}): string {
+  const target = `kubectl workspace open ${workspace.metadata.name} -n ${workspace.metadata.namespace}`;
+  const command = context === undefined ? target : `${target} --context ${context}`;
   return editor === undefined || editor === 'vscode' ? command : `${command} --editor ${editor}`;
 }
