@@ -411,9 +411,14 @@ deploy-e2e: ## Install jupyter-k8s Helm chart into Kind cluster.
 .PHONY: _e2e-start-server
 _e2e-start-server:
 	@$(MAKE) _e2e-stop-server 2>/dev/null || true
+	@# The readiness check below cannot tell this run's server from one that already holds the port.
+	@if curl -sf http://localhost:$(E2E_SERVER_PORT)/api/v1/health > /dev/null 2>&1; then \
+		echo "A server already answers on port $(E2E_SERVER_PORT); stop it before running the suite."; exit 1; \
+	fi
 	@echo "Building frontend..."
 	@bun run build:full
-	@E2E_TOKEN=$$(kubectl --context kind-$(E2E_KIND_CLUSTER) create token e2e-test -n default --duration=30m) && \
+	@# The braces put only the server in the background, so the recorded PID is the server's, not this shell's.
+	@E2E_TOKEN=$$(kubectl --context kind-$(E2E_KIND_CLUSTER) create token e2e-test -n default --duration=30m) && { \
 		NODE_ENV=development \
 		DEV_ACCESS_TOKEN=$$E2E_TOKEN \
 		NAMESPACE=default \
@@ -424,7 +429,7 @@ _e2e-start-server:
 		NAMESPACE_POLL_INTERVAL_SECS=5 \
 		SESSION_ENABLED=false \
 		PORT=$(E2E_SERVER_PORT) \
-		bun run server/index.ts & echo $$! > $(E2E_SERVER_PID_FILE)
+		bun run server/index.ts & echo $$! > $(E2E_SERVER_PID_FILE); }
 	@for i in $$(seq 1 30); do \
 		if curl -sf http://localhost:$(E2E_SERVER_PORT)/api/v1/health > /dev/null 2>&1; then \
 			echo "Server ready on port $(E2E_SERVER_PORT)."; \
