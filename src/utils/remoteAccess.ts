@@ -1,5 +1,5 @@
 import type { Workspace } from '../types';
-import { DEFAULT_EDITOR, EDITORS, EDITOR_INFO, type Editor } from '../constants/editors';
+import { EDITORS, EDITOR_INFO, type Editor } from '../constants/editors';
 import { getWorkspaceStatus, isOwnerOrPublic, isValidK8sName } from './workspace';
 
 // The status.connectionTypes value for SSH over a WebSocket (jupyter-k8s#509).
@@ -53,22 +53,6 @@ export const editorRemoteLink = (editor: Editor, alias: string): string =>
 export function editorOrder(first?: Editor): Editor[] {
   if (first === undefined) return [...EDITORS];
   return [first, ...EDITORS.filter((editor) => editor !== first)];
-}
-
-export type OpenAction = { kind: 'browser' } | { kind: 'editor'; editor: Editor };
-
-export interface OpenActions {
-  // The workspace's native way in: the browser when the app has a browser UI, else the default editor.
-  primary: OpenAction | undefined;
-  // The editors the menu lists, in order; empty without the SSH route.
-  editors: Editor[];
-}
-
-// `browser`: the viewer can open the workspace in a browser now; `ssh`: the SSH route is offered to the viewer.
-export function openActions({ browser, ssh }: { browser: boolean; ssh: boolean }): OpenActions {
-  if (browser) return { primary: { kind: 'browser' }, editors: ssh ? [...EDITORS] : [] };
-  if (ssh) return { primary: { kind: 'editor', editor: DEFAULT_EDITOR }, editors: EDITORS.filter((editor) => editor !== DEFAULT_EDITOR) };
-  return { primary: undefined, editors: [] };
 }
 
 // The install command in the shape the plugin itself prints for pasting: --cluster-name pins the label the page

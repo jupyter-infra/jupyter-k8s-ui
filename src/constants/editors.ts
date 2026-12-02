@@ -1,5 +1,6 @@
 // The desktop editors that open a workspace over SSH through the kubectl-workspace plugin, in the order the controls
-// offer them. The open menu, the setup dialog and the links all read this list, so adding an editor is one entry here.
+// offer them. The editor buttons, the setup dialog and the commands all read this list, so adding an editor is one entry
+// here and its logo in components/icons/editorIcon.tsx.
 
 export interface EditorInfo {
   name: string;
@@ -30,5 +31,3 @@ const editors = {
 export type Editor = keyof typeof editors;
 export const EDITOR_INFO: Record<Editor, EditorInfo> = editors;
 export const EDITORS: readonly Editor[] = Object.keys(editors) as Editor[];
-// The primary of an app without a browser UI, and the editor the setup dialog opens when none was clicked.
-export const DEFAULT_EDITOR: Editor = 'vscode';

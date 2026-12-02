@@ -1,5 +1,5 @@
 import { Card, CardContent, Typography, IconButton, Chip, Button, Menu, MenuItem, ListItemIcon, Stack, Box, Divider } from '@mui/material';
-import { PlayArrow, Stop, MoreVert, Delete, Circle, Speed, Memory, DeveloperBoard, Storage, Info, Edit } from '@mui/icons-material';
+import { PlayArrow, Stop, OpenInNew, MoreVert, Delete, Circle, Speed, Memory, DeveloperBoard, Storage, Info, Edit } from '@mui/icons-material';
 import { useState } from 'react';
 import { useCopyToClipboard, useNamespacedNavigate, useRemoteAccessActions } from '../../hooks';
 import type { Workspace } from '../../types';
@@ -19,7 +19,7 @@ import {
 } from '../../utils';
 import { getAppTypeLogo, hasBrowserUI } from '../icons/appTypeLogo';
 import { COPY_TOAST_MS, CopyToast } from '../ui/CopyButton';
-import { OpenPrimaryButton, RemoteAccessDialog } from './RemoteAccess';
+import { OpenInEditors, RemoteAccessDialog } from './RemoteAccess';
 import { remoteAccessMenuItems } from './remoteAccessMenu';
 import { strings, ACCELERATOR_LABELS } from '../../constants';
 import styles from './WorkspaceCard.module.css';
@@ -149,13 +149,22 @@ export function WorkspaceCard({ workspace }: WorkspaceCardProps) {
               <Typography variant="caption">{spec.storage?.size ? formatMemoryGiB(spec.storage.size) : '—'}</Typography>
             </Stack>
           </Stack>
+          {remote.alias !== undefined && (
+            <Box className={styles.editors}>
+              <OpenInEditors actions={remote} />
+            </Box>
+          )}
         </CardContent>
 
         <Box className={styles.actions}>
           <Button size="small" startIcon={<Info fontSize="small" />} onClick={handleViewDetails} color="secondary">
             {strings.workspace.details}
           </Button>
-          <OpenPrimaryButton actions={remote} browser={Boolean(canOpen)} onOpenBrowser={handleOpen} browserLabel={strings.workspace.open} size="small" />
+          {canOpen && (
+            <Button size="small" startIcon={<OpenInNew fontSize="small" />} onClick={handleOpen} color="primary">
+              {strings.workspace.open}
+            </Button>
+          )}
           {canEdit && (
             <Button size="small" startIcon={<Edit fontSize="small" />} onClick={handleEdit} color="secondary">
               {strings.workspace.edit}
@@ -193,7 +202,7 @@ export function WorkspaceCard({ workspace }: WorkspaceCardProps) {
               <Typography variant="body2">{strings.workspace.edit}</Typography>
             </MenuItem>
           )}
-          {remoteAccessMenuItems(remote, { browser: Boolean(canOpen), closeMenu: handleMenuClose, copy })}
+          {remoteAccessMenuItems(remote, { closeMenu: handleMenuClose, copy })}
           {/* Delete stays last, so a slip below the other entries lands outside the menu. */}
           {ownerMatch && <Divider />}
           {ownerMatch && (

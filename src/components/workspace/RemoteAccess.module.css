@@ -13,10 +13,6 @@
   background-color: var(--color-background);
 }
 
-.commandFull {
-  width: 100%;
-}
-
 .code {
   flex: 1;
   font-family: var(--font-mono);

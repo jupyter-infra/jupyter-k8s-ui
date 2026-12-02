@@ -1,15 +1,13 @@
 import { Button, Dialog, DialogActions, DialogContent, DialogTitle, Link, Stack, Typography } from '@mui/material';
-import type { ButtonProps } from '@mui/material';
-import { OpenInNew, Tune } from '@mui/icons-material';
 import type { Workspace } from '../../types';
-import { strings, DEFAULT_EDITOR, EDITORS, EDITOR_INFO } from '../../constants';
+import { strings, EDITORS, EDITOR_INFO } from '../../constants';
 import type { Editor } from '../../constants';
-import { editorOrder, editorRemoteLink, kubectlOpenCommand, openActions, sshAlias, sshCommand, sshConfigCommand } from '../../utils';
+import { editorOrder, editorRemoteLink, kubectlOpenCommand, sshAlias, sshCommand, sshConfigCommand } from '../../utils';
 import type { RemoteAccessActions } from '../../hooks';
 import { editorIcon } from '../icons/editorIcon';
 import type { RemoteAccessState } from '../../utils';
 import { NamespacedLink } from '../ui/NamespacedLink';
-import { CopyButton, CopyIconButton } from '../ui/CopyButton';
+import { CopyIconButton } from '../ui/CopyButton';
 import styles from './RemoteAccess.module.css';
 
 const REMOTE_ACCESS_TEXT: Record<Exclude<RemoteAccessState, 'ssh'>, string> = {
@@ -22,93 +20,87 @@ const REMOTE_ACCESS_TEXT: Record<Exclude<RemoteAccessState, 'ssh'>, string> = {
 // The setup dialog behind a set of controls, rendered once next to them; nothing without an SSH route to set up.
 export function RemoteAccessDialog({ workspace, actions }: { workspace: Workspace; actions: RemoteAccessActions }) {
   if (actions.clusterName === undefined) return null;
-  return (
-    <SetupDialog
-      open={actions.dialog.open}
-      onClose={actions.closeDialog}
-      workspace={workspace}
-      clusterName={actions.clusterName}
-      editor={actions.dialog.editor}
-    />
-  );
+  return <SetupDialog workspace={workspace} clusterName={actions.clusterName} actions={actions} />;
 }
 
-interface OpenPrimaryButtonProps {
+const EDITOR_BUTTON_SX = {
+  minWidth: 0,
+  backgroundColor: 'background.paper',
+  color: 'text.primary',
+  borderColor: 'divider',
+  '& .MuiButton-startIcon': { mr: 0.75 },
+  '&:hover': { borderColor: 'text.secondary', backgroundColor: 'action.hover' },
+} as const;
+
+interface EditorButtonsProps {
   actions: RemoteAccessActions;
-  // Whether the viewer can open the workspace in a browser now.
-  browser: boolean;
-  onOpenBrowser: () => void;
-  browserLabel: string;
-  size?: ButtonProps['size'];
-  variant?: ButtonProps['variant'];
+  alias: string;
+  size?: 'small' | 'medium';
 }
 
-// The editor button is a link, so the browser hands the scheme to the desktop app. Its click also opens the setup
-// dialog, which the page renders as RemoteAccessDialog, since a page cannot tell whether the machine is set up.
-export function OpenPrimaryButton({ actions, browser, onOpenBrowser, browserLabel, size, variant }: OpenPrimaryButtonProps) {
-  const { primary } = openActions({ browser, ssh: actions.alias !== undefined });
-  if (primary === undefined) return null;
-  if (primary.kind === 'browser') {
-    return (
-      <Button size={size} variant={variant} color="primary" startIcon={<OpenInNew fontSize="small" />} onClick={onOpenBrowser}>
-        {browserLabel}
-      </Button>
-    );
-  }
-  if (actions.alias === undefined) return null;
+// One button per editor, with its logo and its name. A button is a link, so the browser hands the scheme to the
+// desktop app; its click also opens the setup dialog, since a page cannot tell whether the machine is set up.
+function EditorButtons({ actions, alias, size = 'small' }: EditorButtonsProps) {
   return (
-    <Button
-      component="a"
-      href={editorRemoteLink(primary.editor, actions.alias)}
-      onClick={() => actions.openDialog(primary.editor)}
-      size={size}
-      variant={variant}
-      color="primary"
-      startIcon={editorIcon(primary.editor)}
-    >
-      {strings.remote.openIn(EDITOR_INFO[primary.editor].name)}
-    </Button>
+    <>
+      {EDITORS.map((editor) => (
+        <Button
+          key={editor}
+          component="a"
+          href={editorRemoteLink(editor, alias)}
+          aria-label={strings.remote.openIn(EDITOR_INFO[editor].name)}
+          onClick={() => actions.openDialog(editor)}
+          size={size}
+          variant="outlined"
+          color="inherit"
+          startIcon={editorIcon(editor, size === 'small' ? 16 : 18)}
+          sx={EDITOR_BUTTON_SX}
+        >
+          {EDITOR_INFO[editor].name}
+        </Button>
+      ))}
+    </>
   );
 }
 
-// While the viewer's identity or the cluster access answer is still on its way the row stays empty, so it never
-// paints a reason or the plugin command and swaps it afterwards. Without an alias label the plugin command stands
-// in, since the page cannot build the alias.
-export function RemoteAccessValue({ workspace, actions }: { workspace: Workspace; actions: RemoteAccessActions }) {
-  if (actions.isLoading) return null;
-  if (actions.state !== 'ssh') return <>{REMOTE_ACCESS_TEXT[actions.state]}</>;
+// The editors a workspace opens in, under one caption; nothing without the SSH route. The dialog the buttons open
+// is the page's RemoteAccessDialog.
+export function OpenInEditors({ actions, size }: { actions: RemoteAccessActions; size?: 'small' | 'medium' }) {
   const { alias } = actions;
-  if (alias === undefined) return <CommandBlock command={kubectlOpenCommand(workspace)} className={styles.commandFull} />;
+  if (alias === undefined) return null;
   return (
-    <Stack alignItems="flex-end" gap={0.5}>
-      <Typography variant="body2" component="span">
-        {strings.remote.rowOpenIn}{' '}
-        {EDITORS.map((editor, index) => (
-          <span key={editor}>
-            {index > 0 && ` ${strings.remote.separator} `}
-            <Link
-              href={editorRemoteLink(editor, alias)}
-              aria-label={strings.remote.openIn(EDITOR_INFO[editor].name)}
-              onClick={() => actions.openDialog(editor)}
-            >
-              {EDITOR_INFO[editor].name}
-            </Link>
-          </span>
-        ))}
+    <Stack direction="row" alignItems="center" gap={1} flexWrap="wrap">
+      <Typography variant="caption" color="text.secondary" component="span">
+        {strings.remote.openInCaption}
       </Typography>
-      <Stack direction="row" gap={0.5} flexWrap="wrap" justifyContent="flex-end">
-        <CopyButton text={sshCommand(alias)} label={strings.remote.copySsh} size="small" />
-        <Button size="small" startIcon={<Tune fontSize="small" />} onClick={() => actions.openDialog()}>
-          {strings.remote.setup}
-        </Button>
-      </Stack>
+      <EditorButtons actions={actions} alias={alias} size={size} />
     </Stack>
   );
 }
 
-export function CommandBlock({ command, className }: { command: string; className?: string }) {
+// Why the viewer has no way in over SSH, for the detail page's Remote access row. Empty while the viewer's identity
+// is still on its way, so the row never paints a reason and swaps it afterwards.
+export function RemoteAccessReason({ actions }: { actions: RemoteAccessActions }) {
+  if (actions.isLoading || actions.state === 'ssh') return null;
+  return <>{REMOTE_ACCESS_TEXT[actions.state]}</>;
+}
+
+// The content of the detail page's Remote access panel: the editors and the ssh command for a terminal. Without an
+// alias label the plugin command stands in, since the page cannot build the alias.
+export function RemoteAccessControls({ workspace, actions }: { workspace: Workspace; actions: RemoteAccessActions }) {
+  const { alias } = actions;
+  if (alias === undefined) return <CommandBlock command={kubectlOpenCommand(workspace)} />;
   return (
-    <Stack direction="row" alignItems="center" gap={1} className={className ? `${styles.command} ${className}` : styles.command}>
+    <Stack gap={1.5}>
+      <OpenInEditors actions={actions} size="medium" />
+      <CommandBlock command={sshCommand(alias)} />
+    </Stack>
+  );
+}
+
+export function CommandBlock({ command }: { command: string }) {
+  return (
+    <Stack direction="row" alignItems="center" gap={1} className={styles.command}>
       <code className={styles.code}>{command}</code>
       <CopyIconButton text={command} label={strings.common.copyCommand(command)} />
     </Stack>
@@ -116,28 +108,26 @@ export function CommandBlock({ command, className }: { command: string; classNam
 }
 
 interface SetupDialogProps {
-  open: boolean;
-  onClose: () => void;
   workspace: Workspace;
   // The label of the viewer's SSH entry, the cluster name the Kubectl Access page is configured with.
   clusterName: string;
-  // The editor the viewer clicked; undefined when the dialog was opened from the setup entry.
-  editor: Editor | undefined;
+  actions: RemoteAccessActions;
 }
 
-// The setup steps a page cannot check: the editor, kubectl, the plugin, the SSH entry. The editor the viewer
-// clicked, or else VS Code, comes first in the editor list and names the title and the final button.
-export function SetupDialog({ open, onClose, workspace, clusterName, editor }: SetupDialogProps) {
+// The setup steps a page cannot check: the editor, kubectl, the plugin, the SSH entry. An editor the viewer clicked
+// comes first in the editor list and names the title and the final button; opened from the setup entry, the dialog
+// ends with every editor's button.
+export function SetupDialog({ workspace, clusterName, actions }: SetupDialogProps) {
+  const { open, editor } = actions.dialog;
   const alias = sshAlias(workspace, clusterName);
   const editors = editorOrder(editor);
-  const target = editor ?? DEFAULT_EDITOR;
-  const targetName = EDITOR_INFO[target].name;
+  const editorName = editor && EDITOR_INFO[editor].name;
   return (
-    <Dialog open={open} onClose={onClose} maxWidth="sm" fullWidth>
-      <DialogTitle>{editor ? strings.remote.openIn(targetName) : strings.remote.setupTitle}</DialogTitle>
+    <Dialog open={open} onClose={actions.closeDialog} maxWidth="sm" fullWidth>
+      <DialogTitle>{editorName ? strings.remote.openIn(editorName) : strings.remote.setupTitle}</DialogTitle>
       <DialogContent>
         <Typography variant="body2" sx={{ mb: 2 }}>
-          {editor ? strings.remote.dialogIntro(targetName) : strings.remote.setupIntro(targetName)}
+          {editorName ? strings.remote.dialogIntro(editorName) : strings.remote.setupIntro}
         </Typography>
         <ol className={styles.steps}>
           <li>
@@ -178,7 +168,7 @@ export function SetupDialog({ open, onClose, workspace, clusterName, editor }: S
           </li>
           <li>
             <Typography variant="body2" sx={{ mb: 0.75 }}>
-              {strings.remote.stepConnect(targetName)}
+              {strings.remote.stepConnect(editorName)}
             </Typography>
             <CommandBlock command={sshCommand(alias)} />
             <Typography variant="body2" sx={{ mt: 1.5, mb: 0.75 }}>
@@ -192,12 +182,16 @@ export function SetupDialog({ open, onClose, workspace, clusterName, editor }: S
         </Typography>
       </DialogContent>
       <DialogActions sx={{ px: 3, pb: 2 }}>
-        <Button onClick={onClose} variant="outlined">
+        <Button onClick={actions.closeDialog} variant="outlined">
           {strings.common.close}
         </Button>
-        <Button component="a" href={editorRemoteLink(target, alias)} variant="contained">
-          {strings.remote.openIn(targetName)}
-        </Button>
+        {editor && editorName ? (
+          <Button component="a" href={editorRemoteLink(editor, alias)} variant="contained">
+            {strings.remote.openIn(editorName)}
+          </Button>
+        ) : (
+          <EditorButtons actions={actions} alias={alias} size="medium" />
+        )}
       </DialogActions>
     </Dialog>
   );

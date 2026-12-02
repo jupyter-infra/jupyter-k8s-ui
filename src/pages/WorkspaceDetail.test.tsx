@@ -61,7 +61,7 @@ beforeEach(() => {
 });
 
 describe('WorkspaceDetail remote access row', () => {
-  test('a browser app with the SSH route: Open workspace in the header; the row links every editor, copies the command and opens the setup', async () => {
+  test('a browser app with the SSH route: Open workspace in the header; the Remote access panel has a button for every editor, the ssh command and the setup', async () => {
     await renderDetail(sshWorkspace());
     expect(await screen.findByRole('button', { name: /open workspace/i })).toBeDefined();
     const links = screen.getAllByRole('link', { name: /^open in /i }).map((link) => [link.getAttribute('aria-label'), link.getAttribute('href')]);
@@ -70,14 +70,14 @@ describe('WorkspaceDetail remote access row', () => {
       ['Open in Cursor', 'cursor://vscode-remote/ssh-remote+test-ws.team-b.eks-demo.jk8s/home/jovyan?windowId=_blank'],
       ['Open in Kiro', 'kiro://vscode-remote/ssh-remote+test-ws.team-b.eks-demo.jk8s/home/jovyan?windowId=_blank'],
     ]);
-    expect(screen.getByRole('button', { name: 'Copy SSH command' })).toBeDefined();
+    expect(screen.getByText('ssh test-ws.team-b.eks-demo.jk8s')).toBeDefined();
     await act(async () => {
-      fireEvent.click(screen.getByRole('button', { name: 'Set up remote access…' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Setup instructions' }));
     });
-    expect(screen.getByRole('heading', { name: 'Set up remote access' })).toBeDefined();
+    expect(screen.getByRole('heading', { name: 'Remote access setup' })).toBeDefined();
   });
 
-  test("a click on one of the row's editor links opens the dialog for that editor", async () => {
+  test("a click on one of the panel's editor buttons opens the dialog for that editor", async () => {
     await renderDetail(sshWorkspace());
     const link = await screen.findByRole('link', { name: 'Open in Cursor' });
     await act(async () => {
@@ -86,14 +86,11 @@ describe('WorkspaceDetail remote access row', () => {
     expect(screen.getByRole('heading', { name: 'Open in Cursor' })).toBeDefined();
   });
 
-  test('a VS Code workspace: Open in VS Code is the primary link in the header, no Open workspace button', async () => {
+  test('a VS Code workspace: the editor buttons and no Open workspace button', async () => {
     const ws = sshWorkspace();
     ws.spec.appType = 'vscode';
     await renderDetail(ws);
-    // The header's primary and the row's VS Code link share the name; the header comes first in the document.
-    const vscodeLinks = await screen.findAllByRole('link', { name: 'Open in VS Code' });
-    expect(vscodeLinks).toHaveLength(2);
-    expect(vscodeLinks[0]?.getAttribute('href')).toBe('vscode://vscode-remote/ssh-remote+test-ws.team-b.eks-demo.jk8s/home/jovyan?windowId=_blank');
+    expect((await screen.findAllByRole('link', { name: /^open in /i })).length).toBe(3);
     expect(screen.queryByRole('button', { name: /open workspace/i })).toBeNull();
   });
 
@@ -133,7 +130,7 @@ describe('WorkspaceDetail remote access row', () => {
   test.each([
     ['without the cluster access configuration', new ApiError('Cluster access configuration not available', 404)],
     ['when the cluster access request fails', new ApiError('Invalid cluster name configuration', 500)],
-  ])('%s the row carries the plugin command instead of the link', async (_label, error) => {
+  ])('%s the panel carries the plugin command instead of the editor buttons', async (_label, error) => {
     getClusterAccess.mockRejectedValueOnce(error);
     await renderDetail(sshWorkspace());
     expect(await screen.findByText('kubectl workspace open test-ws -n team-b')).toBeDefined();
@@ -186,10 +183,10 @@ describe('WorkspaceDetail remote access row', () => {
     expect(getClusterAccess).not.toHaveBeenCalled();
   });
 
-  test("the row's copy button puts the ssh command for the alias on the clipboard", async () => {
+  test("the panel's copy button puts the ssh command for the alias on the clipboard", async () => {
     await navigator.clipboard.writeText('');
     await renderDetail(sshWorkspace());
-    const button = await screen.findByRole('button', { name: 'Copy SSH command' });
+    const button = await screen.findByRole('button', { name: 'Copy ssh test-ws.team-b.eks-demo.jk8s' });
     await act(async () => {
       fireEvent.click(button);
     });

@@ -1,16 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import { makeWorkspace } from '../test-utils';
-import {
-  editorOrder,
-  editorRemoteLink,
-  isAliasLabel,
-  kubectlOpenCommand,
-  openActions,
-  remoteAccessState,
-  sshAlias,
-  sshCommand,
-  sshConfigCommand,
-} from './remoteAccess';
+import { editorOrder, editorRemoteLink, isAliasLabel, kubectlOpenCommand, remoteAccessState, sshAlias, sshCommand, sshConfigCommand } from './remoteAccess';
 
 const available = [{ type: 'Available', status: 'True', reason: 'Ready', message: '' }];
 const progressing = [{ type: 'Progressing', status: 'True', reason: 'PullingImage', message: '' }];
@@ -129,22 +119,5 @@ describe('editorOrder', () => {
     ['Kiro clicked', ['kiro', 'vscode', 'cursor'], 'kiro'],
   ] as const)('%s -> %p', (_label, expected, first) => {
     expect(editorOrder(first)).toEqual(expected);
-  });
-});
-
-describe('openActions', () => {
-  test.each([
-    [
-      'a browser app with the SSH route: the browser is primary, every editor is in the menu in order',
-      true,
-      true,
-      { kind: 'browser' },
-      ['vscode', 'cursor', 'kiro'],
-    ],
-    ['an app without a browser UI: VS Code is primary, the other two are in the menu', false, true, { kind: 'editor', editor: 'vscode' }, ['cursor', 'kiro']],
-    ['a browser app without the SSH route: the browser alone, no menu', true, false, { kind: 'browser' }, []],
-    ['no way in: nothing', false, false, undefined, []],
-  ])('%s', (_label, browser, ssh, primary, editors) => {
-    expect(openActions({ browser, ssh })).toEqual({ primary, editors });
   });
 });

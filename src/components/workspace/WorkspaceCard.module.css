@@ -57,6 +57,10 @@
   font-size: 14px;
 }
 
+.editors {
+  margin-top: 16px;
+}
+
 .actions {
   padding: 12px 24px;
   border-top: 1px solid var(--color-divider);

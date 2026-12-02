@@ -2,7 +2,22 @@ import { useParams } from 'react-router-dom';
 import { useNamespacedNavigate, useRemoteAccessActions } from '../hooks';
 import { NamespacedLink } from '../components';
 import { Typography, Button, Chip, CircularProgress, Box, Stack, Paper, Tooltip } from '@mui/material';
-import { ArrowBack, PlayArrow, Stop, Edit, Speed, Memory, DeveloperBoard, Storage, CheckCircle, Error as ErrorIcon, Schedule, Info } from '@mui/icons-material';
+import {
+  ArrowBack,
+  PlayArrow,
+  Stop,
+  OpenInNew,
+  Edit,
+  Tune,
+  Speed,
+  Memory,
+  DeveloperBoard,
+  Storage,
+  CheckCircle,
+  Error as ErrorIcon,
+  Schedule,
+  Info,
+} from '@mui/icons-material';
 import { useWorkspace, useStartWorkspace, useStopWorkspace } from '../api';
 import { useAuth } from '../context';
 import {
@@ -16,7 +31,7 @@ import {
   formatCpuCores,
   formatMemoryGiB,
 } from '../utils';
-import { OpenPrimaryButton, RemoteAccessDialog, RemoteAccessValue } from '../components/workspace/RemoteAccess';
+import { RemoteAccessControls, RemoteAccessDialog, RemoteAccessReason } from '../components/workspace/RemoteAccess';
 import { hasBrowserUI } from '../components/icons/appTypeLogo';
 import type { Workspace, WorkspaceCondition } from '../types';
 import { strings, ACCELERATOR_LABELS } from '../constants';
@@ -51,14 +66,13 @@ function ConditionCard({ condition }: { condition: WorkspaceCondition }) {
   );
 }
 
-// `wide` lifts the value's width cap and lets a value that cannot fit beside the label wrap onto its own line.
-function InfoRow({ label, value, wide = false }: { label: React.ReactNode; value: React.ReactNode; wide?: boolean }) {
+function InfoRow({ label, value }: { label: React.ReactNode; value: React.ReactNode }) {
   return (
-    <Stack direction="row" className={`${styles.infoRow} ${wide ? styles.infoRowWide : ''}`}>
+    <Stack direction="row" className={styles.infoRow}>
       <Typography variant="body2" color="text.secondary" className={styles.infoLabel} component="div">
         {label}
       </Typography>
-      <Typography variant="body2" className={`${styles.infoValue} ${wide ? styles.infoValueWide : ''}`} component="div">
+      <Typography variant="body2" className={styles.infoValue} component="div">
         {value}
       </Typography>
     </Stack>
@@ -94,14 +108,16 @@ export function WorkspaceDetail() {
   return <WorkspaceDetailContent workspace={workspace} />;
 }
 
-// The page once the workspace is loaded; the remote access state is read once here and shared by the header's
-// primary button, the Remote access row and the dialog.
+// The page once the workspace is loaded; the remote access state is read once here and shared by the Remote access
+// panel, the Information row and the dialog.
 function WorkspaceDetailContent({ workspace }: { workspace: Workspace }) {
   const navigate = useNamespacedNavigate();
   const { user } = useAuth();
   const startMutation = useStartWorkspace();
   const stopMutation = useStopWorkspace();
   const remote = useRemoteAccessActions(workspace);
+  // The panel holds the remote access actions; without any, the Information table states the reason instead.
+  const sshOffered = !remote.isLoading && remote.state === 'ssh';
 
   const workspaceStatus = getWorkspaceStatus(workspace);
   const { label: statusLabel } = getWorkspaceStatusLabel(workspace);
@@ -154,18 +170,31 @@ function WorkspaceDetailContent({ workspace }: { workspace: Workspace }) {
                 {strings.workspace.start}
               </Button>
             ))}
-          <OpenPrimaryButton
-            actions={remote}
-            browser={Boolean(canOpen)}
-            onOpenBrowser={handleOpen}
-            browserLabel={strings.workspace.openWorkspace}
-            variant="contained"
-          />
+          {canOpen && (
+            <Button variant="contained" startIcon={<OpenInNew />} onClick={handleOpen}>
+              {strings.workspace.openWorkspace}
+            </Button>
+          )}
         </Stack>
       </Stack>
 
       <Stack direction="row" gap={3} className={styles.content}>
         <Box className={styles.mainColumn}>
+          {sshOffered && (
+            <Paper className={styles.section} elevation={0}>
+              <Stack direction="row" alignItems="flex-start" justifyContent="space-between" gap={2}>
+                <Typography variant="h6" className={styles.sectionTitle}>
+                  {strings.remote.remoteAccess}
+                </Typography>
+                {remote.alias !== undefined && (
+                  <Button size="small" startIcon={<Tune fontSize="small" />} onClick={() => remote.openDialog()}>
+                    {strings.remote.setup}
+                  </Button>
+                )}
+              </Stack>
+              <RemoteAccessControls workspace={workspace} actions={remote} />
+            </Paper>
+          )}
           <Paper className={styles.section} elevation={0}>
             <Typography variant="h6" className={styles.sectionTitle}>
               {strings.workspace.detailConditions}
@@ -202,7 +231,7 @@ function WorkspaceDetailContent({ workspace }: { workspace: Workspace }) {
               />
               <InfoRow label="Template" value={<Chip size="small" label={workspace.spec.templateRef?.name ?? 'none'} variant="outlined" />} />
               <InfoRow label="Access" value={<Chip size="small" label={workspace.spec.accessType === 'Public' ? 'Public' : 'Private'} variant="outlined" />} />
-              <InfoRow label={strings.remote.remoteAccess} value={<RemoteAccessValue workspace={workspace} actions={remote} />} wide />
+              {!sshOffered && <InfoRow label={strings.remote.remoteAccess} value={<RemoteAccessReason actions={remote} />} />}
               <InfoRow
                 label="Idle shutdown"
                 value={

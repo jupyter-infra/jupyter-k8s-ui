@@ -245,13 +245,12 @@ export const strings = {
   // in the component from the fragments around the link text.
   remote: {
     openIn: (editor: string) => `Open in ${editor}`,
-    rowOpenIn: 'Open in',
-    separator: '·',
+    openInCaption: 'Open in',
     copySsh: 'Copy SSH command',
     sshCopied: 'SSH command copied',
     sshCopyFailed: 'Could not copy the SSH command',
-    setup: 'Set up remote access…',
-    setupTitle: 'Set up remote access',
+    setup: 'Setup instructions',
+    setupTitle: 'Remote access setup',
     remoteAccess: 'Remote access',
     remoteAccessPending: 'Shown once the workspace is running',
     remoteAccessOwnerOnly: 'Available to the owner only',
@@ -259,8 +258,8 @@ export const strings = {
     remoteAccessDisabled: 'Not enabled',
     dialogIntro: (editor: string) =>
       `${editor} opens this workspace over SSH through the kubectl-workspace plugin. If ${editor} did not open, set up this machine once, then use Open in ${editor} below.`,
-    setupIntro: (editor: string) =>
-      `Desktop editors open this workspace over SSH through the kubectl-workspace plugin. Set up this machine once, then use Open in ${editor} below.`,
+    setupIntro:
+      'Desktop editors open this workspace over SSH through the kubectl-workspace plugin. Set up this machine once, then open the workspace with one of the editors below.',
     stepEditorBefore: 'Install',
     stepEditorLast: 'or',
     stepExtensionBefore: 'Each needs its Remote-SSH extension:',
@@ -271,7 +270,8 @@ export const strings = {
     stepPluginLink: 'install instructions',
     stepPluginAfter: ', which put the kubectl-workspace binary on your PATH.',
     stepSshConfig: 'Once per cluster, install the SSH configuration entry:',
-    stepConnect: (editor: string) => `Then open the workspace with Open in ${editor}, or from a terminal:`,
+    stepConnect: (editor?: string) =>
+      editor ? `Then open the workspace with Open in ${editor}, or from a terminal:` : 'Then open the workspace in your editor, or from a terminal:',
     stepOpenCommand: 'The plugin can also launch the editor:',
     aliasNote: (cluster: string) =>
       `The alias uses the cluster name "${cluster}", the name the command above installs the SSH entry under. An entry kept under another name is reached with kubectl workspace open.`,

@@ -1,0 +1,7 @@
+[data-theme='dark'] .onLight {
+  display: none;
+}
+
+[data-theme='light'] .onDark {
+  display: none;
+}

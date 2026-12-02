@@ -255,7 +255,9 @@ describe('WorkspaceCard open controls', () => {
     });
   }
   // The menu's entries in order, with the link each carries.
-  const menuEntries = () => screen.getAllByRole('menuitem').map((item) => [item.textContent, item.getAttribute('href')]);
+  const menuEntries = () => screen.getAllByRole('menuitem').map((item) => item.textContent);
+  // The card's editor buttons in order, each with its link.
+  const editorLinks = () => screen.getAllByRole('link', { name: /^open in /i }).map((link) => [link.getAttribute('aria-label'), link.getAttribute('href')]);
   const noPrimary = () => {
     expect(screen.queryByRole('button', { name: /^open$/i })).toBeNull();
     expect(screen.queryByRole('link', { name: /open in/i })).toBeNull();
@@ -265,39 +267,26 @@ describe('WorkspaceCard open controls', () => {
     getClusterAccess.mockClear();
   });
 
-  test('a browser app with the SSH route: Open is primary, the card menu gains a Remote access section with every editor, the copy and the setup entries, and Delete stays last', async () => {
+  test('a browser app with the SSH route: the web Open, a button for every editor, and a menu with the copy and the setup entries before Delete', async () => {
     await renderCard(sshWorkspace());
     expect(screen.getByRole('button', { name: /^open$/i })).toBeDefined();
-    expect(screen.queryByRole('link', { name: /open in/i })).toBeNull();
-    await openKebab();
-    expect(screen.getByText('Remote access')).toBeDefined();
-    expect(menuEntries()).toEqual([
-      ['View details', null],
+    expect(editorLinks()).toEqual([
       ['Open in VS Code', VSCODE],
       ['Open in Cursor', CURSOR],
       ['Open in Kiro', KIRO],
-      ['Copy SSH command', null],
-      ['Set up remote access…', null],
-      ['Delete', null],
     ]);
-  });
-
-  test('an app without a browser UI: Open in VS Code is the primary link, the menu lists the other editors, no web Open', async () => {
-    await renderCard(vscodeWorkspace());
-    expect((await screen.findByRole('link', { name: 'Open in VS Code' })).getAttribute('href')).toBe(VSCODE);
-    expect(screen.queryByRole('button', { name: /^open$/i })).toBeNull();
     await openKebab();
-    expect(menuEntries().map(([label]) => label)).toEqual([
-      'View details',
-      'Open in Cursor',
-      'Open in Kiro',
-      'Copy SSH command',
-      'Set up remote access…',
-      'Delete',
-    ]);
+    expect(screen.getByText('Remote access')).toBeDefined();
+    expect(menuEntries()).toEqual(['View details', 'Copy SSH command', 'Setup instructions', 'Delete']);
   });
 
-  test('a click on the primary editor link opens the dialog for VS Code, whose open command names no editor', async () => {
+  test('an app without a browser UI: the editor buttons and no web Open', async () => {
+    await renderCard(vscodeWorkspace());
+    expect((await screen.findAllByRole('link', { name: /^open in /i })).length).toBe(3);
+    expect(screen.queryByRole('button', { name: /^open$/i })).toBeNull();
+  });
+
+  test('a click on the VS Code button opens its dialog, whose open command names no editor', async () => {
     await renderCard(vscodeWorkspace());
     const primary = await screen.findByRole('link', { name: 'Open in VS Code' });
     await act(async () => {
@@ -308,12 +297,11 @@ describe('WorkspaceCard open controls', () => {
     expect(within(dialog).getByText('kubectl workspace open test-ws -n default')).toBeDefined();
   });
 
-  test('an editor entry opens the dialog named after it, with its download link and its Remote-SSH extension first', async () => {
+  test('an editor button opens the dialog named after it, with its download link and its Remote-SSH extension first', async () => {
     await renderCard(vscodeWorkspace());
-    expect(screen.getByRole('link', { name: 'Open in VS Code' })).toBeDefined();
-    await openKebab();
+    const kiro = await screen.findByRole('link', { name: 'Open in Kiro' });
     await act(async () => {
-      fireEvent.click(screen.getByRole('menuitem', { name: 'Open in Kiro' }));
+      fireEvent.click(kiro);
     });
     const dialog = screen.getByRole('dialog');
     expect(within(dialog).getByRole('heading', { name: 'Open in Kiro' })).toBeDefined();
@@ -338,33 +326,31 @@ describe('WorkspaceCard open controls', () => {
     expect(within(dialog).getByText('kubectl workspace open test-ws -n default --editor kiro')).toBeDefined();
   });
 
-  test('Space on an editor entry acts as a click does, as on every other entry of the menu', async () => {
-    await renderCard(vscodeWorkspace());
-    await openKebab();
-    await act(async () => {
-      fireEvent.keyDown(screen.getByRole('menuitem', { name: 'Open in Cursor' }), { key: ' ' });
-    });
-    expect(within(screen.getByRole('dialog')).getByRole('heading', { name: 'Open in Cursor' })).toBeDefined();
-    await waitFor(() => expect(screen.queryByRole('menu', { hidden: true }) === null).toBe(true));
-  });
-
-  test('the setup entry opens the dialog under its own title, to open with VS Code', async () => {
+  test("the setup entry closes the menu and opens the dialog under its own title, which ends with every editor's button", async () => {
     await renderCard(sshWorkspace());
     await openKebab();
     await act(async () => {
-      fireEvent.click(screen.getByRole('menuitem', { name: 'Set up remote access…' }));
+      fireEvent.click(screen.getByRole('menuitem', { name: 'Setup instructions' }));
     });
     const dialog = screen.getByRole('dialog');
-    expect(within(dialog).getByRole('heading', { name: 'Set up remote access' })).toBeDefined();
-    expect(within(dialog).getByRole('link', { name: 'Open in VS Code' }).getAttribute('href')).toBe(VSCODE);
+    expect(within(dialog).getByRole('heading', { name: 'Remote access setup' })).toBeDefined();
+    expect(
+      within(dialog)
+        .getAllByRole('link', { name: /^open in /i })
+        .map((link) => link.getAttribute('href')),
+    ).toEqual([VSCODE, CURSOR, KIRO]);
     await waitFor(() => expect(screen.queryByRole('menu', { hidden: true }) === null).toBe(true));
+    await act(async () => {
+      fireEvent.click(within(dialog).getByRole('link', { name: 'Open in Cursor' }));
+    });
+    expect(within(screen.getByRole('dialog')).getByRole('heading', { name: 'Open in Cursor' })).toBeDefined();
   });
 
   test('a dialog open while the workspace stops stays closed once the workspace runs again', async () => {
     const { rerenderCard } = await renderCard(sshWorkspace());
     await openKebab();
     await act(async () => {
-      fireEvent.click(screen.getByRole('menuitem', { name: 'Set up remote access…' }));
+      fireEvent.click(screen.getByRole('menuitem', { name: 'Setup instructions' }));
     });
     expect(screen.getByRole('dialog')).toBeDefined();
     await rerenderCard(
@@ -384,7 +370,7 @@ describe('WorkspaceCard open controls', () => {
     expect(screen.queryByRole('link', { name: /open in/i })).toBeNull();
     await openKebab();
     expect(screen.queryByText('Remote access')).toBeNull();
-    expect(menuEntries().map(([label]) => label)).toEqual(['View details', 'Delete']);
+    expect(menuEntries()).toEqual(['View details', 'Delete']);
     expect(getClusterAccess).not.toHaveBeenCalled();
   });
 
