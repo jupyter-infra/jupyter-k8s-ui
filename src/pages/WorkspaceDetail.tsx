@@ -30,7 +30,8 @@ import {
   formatCpuCores,
   formatMemoryGiB,
 } from '../utils';
-import { RemoteAccessControls, RemoteAccessDialog, remoteAccessReason } from '../components/workspace/RemoteAccess';
+import { RemoteAccessControls, RemoteAccessDialog } from '../components/workspace/RemoteAccess';
+import { remoteAccessReason } from '../components/workspace/remoteAccessReason';
 import { hasBrowserUI } from '../components/icons/appTypeLogo';
 import type { Workspace, WorkspaceCondition } from '../types';
 import { strings, ACCELERATOR_LABELS } from '../constants';
