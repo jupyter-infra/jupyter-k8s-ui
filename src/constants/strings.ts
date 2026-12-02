@@ -121,6 +121,11 @@ export const strings = {
     accessPublicDescription: 'Anyone can connect',
     accessPrivateTitle: 'Private',
     accessPrivateDescription: 'Only you can connect',
+    // Shown beside the locked toggle when the template pins accessType.
+    accessPinnedHint: (template: string, accessType: 'Public' | 'OwnerOnly') =>
+      `The ${template} template creates ${accessType === 'OwnerOnly' ? 'private' : 'public'} workspaces.`,
+    // Template card line when the template pins accessType.
+    templatePinnedAccess: (accessType: 'Public' | 'OwnerOnly') => (accessType === 'OwnerOnly' ? 'Private workspaces' : 'Public workspaces'),
 
     // CRD reference docs (used by the advanced box + the editor's doc link)
     advancedHintDocsUrl: 'https://jupyter-k8s.readthedocs.io/en/latest/reference/custom-resources/workspace.html',
@@ -158,6 +163,7 @@ export const strings = {
     editConformImage: (from: string, to: string) => `Image changed from "${from}" to "${to}" (not allowed by template).`,
     editConformIdleTimeout: (from: string, to: string) => `Idle timeout adjusted from ${from} to ${to} (template bounds).`,
     editConformIdleEnabled: 'Idle shutdown was enabled as required by the template.',
+    editConformAccessType: (from: string, to: string) => `Access changed from ${from} to ${to} (set by the template).`,
     editConformAccelerator: (label: string, from: string, to: string) => `${label} adjusted from ${from} to ${to} (template bounds).`,
 
     // Advanced YAML editor

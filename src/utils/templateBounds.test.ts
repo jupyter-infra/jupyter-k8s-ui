@@ -230,6 +230,24 @@ describe('resolveTemplateControls — access seed', () => {
     const r = resolveTemplateControls(tmpl({}));
     expect(r.accessType).toBe('Public');
     expect(r.ownershipType).toBe('OwnerOnly');
+    expect(r.accessPinnedBy).toBeUndefined(); // the toggle stays free
+  });
+
+  test('a pinned accessType locks the toggle to the default and names the template', () => {
+    const r = resolveTemplateControls(tmpl({ displayName: 'JupyterLab', defaultAccessType: 'OwnerOnly', allowCustomAccessType: false }));
+    expect(r.accessType).toBe('OwnerOnly');
+    expect(r.accessPinnedBy).toBe('JupyterLab');
+  });
+
+  // The operator's effective values when a pinned default is unset (pinned_fields_validator.go).
+  test('a pinned accessType with no default is the ownership type', () => {
+    const r = resolveTemplateControls(tmpl({ defaultOwnershipType: 'OwnerOnly', allowCustomAccessType: false }));
+    expect(r.accessType).toBe('OwnerOnly');
+  });
+
+  test('a pinned ownershipType with no default is Public, not the unpinned OwnerOnly fallback', () => {
+    const r = resolveTemplateControls(tmpl({ allowCustomOwnershipType: false }));
+    expect(r.ownershipType).toBe('Public');
   });
 });
 
