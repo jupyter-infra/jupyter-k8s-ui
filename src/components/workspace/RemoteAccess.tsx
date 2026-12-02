@@ -85,7 +85,7 @@ export function RemoteAccessReason({ actions }: { actions: RemoteAccessActions }
 
 // The content of the detail page's Remote access panel: each way in under its caption, the editors and the command
 // for a terminal, then the link to the setup both need. Without an alias label the plugin command stands in, since
-// the page cannot build the alias.
+// the page cannot build the alias, and the setup dialog has no alias to show.
 export function RemoteAccessControls({ workspace, actions }: { workspace: Workspace; actions: RemoteAccessActions }) {
   const { alias } = actions;
   return (
@@ -101,13 +101,9 @@ export function RemoteAccessControls({ workspace, actions }: { workspace: Worksp
       <WayCaption>{strings.remote.terminalCaption}</WayCaption>
       <CommandBlock command={alias !== undefined ? sshCommand(alias) : kubectlOpenCommand(workspace)} />
       {alias !== undefined && (
-        <Typography variant="caption" color="text.secondary" className={styles.setupHint}>
-          {strings.remote.setupHintBefore}{' '}
-          <Link component="button" variant="caption" onClick={() => actions.openDialog()} sx={{ verticalAlign: 'baseline' }}>
-            {strings.remote.setupHintLink}
-          </Link>
-          .
-        </Typography>
+        <Link component="button" variant="caption" onClick={() => actions.openDialog()} className={styles.setupLink}>
+          {strings.remote.setup}
+        </Link>
       )}
     </div>
   );

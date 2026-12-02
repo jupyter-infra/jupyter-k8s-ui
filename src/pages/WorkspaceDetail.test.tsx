@@ -72,7 +72,7 @@ describe('WorkspaceDetail remote access row', () => {
     ]);
     expect(screen.getByText('ssh test-ws.team-b.eks-demo.jk8s')).toBeDefined();
     await act(async () => {
-      fireEvent.click(screen.getByRole('button', { name: 'setup instructions' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Setup instructions' }));
     });
     expect(screen.getByRole('heading', { name: 'Remote access setup' })).toBeDefined();
   });
@@ -136,7 +136,7 @@ describe('WorkspaceDetail remote access row', () => {
     expect(await screen.findByText('kubectl workspace open test-ws -n team-b')).toBeDefined();
     expect(screen.getByRole('button', { name: 'Copy kubectl workspace open test-ws -n team-b' })).toBeDefined();
     expect(screen.queryByRole('link', { name: /open in vs code/i })).toBeNull();
-    expect(screen.queryAllByRole('button', { name: 'setup instructions' })).toHaveLength(0);
+    expect(screen.queryAllByRole('button', { name: 'Setup instructions' })).toHaveLength(0);
   });
 
   test.each([
