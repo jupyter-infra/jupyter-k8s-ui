@@ -116,7 +116,6 @@ function WorkspaceDetailContent({ workspace }: { workspace: Workspace }) {
   const startMutation = useStartWorkspace();
   const stopMutation = useStopWorkspace();
   const remote = useRemoteAccessActions(workspace);
-  // The panel holds the remote access actions; where a workspace has no way in, the Information table says why.
   const sshOffered = !remote.isLoading && remote.state === 'ssh';
   const remoteReason = remoteAccessReason(workspace, remote);
 
@@ -147,7 +146,7 @@ function WorkspaceDetailContent({ workspace }: { workspace: Workspace }) {
             {workspace.metadata.name}
           </Typography>
         </Box>
-        <Stack direction="row" gap={1} flexWrap="wrap">
+        <Stack direction="row" gap={1}>
           {/* Advanced edit is offered only to the owner and only while Stopped, to
               avoid mutating a live workspace's spec (for now). */}
           {ownerMatch && workspaceStatus === 'Stopped' && (

@@ -69,9 +69,8 @@ export function OpenInEditors({ actions, size }: { actions: RemoteAccessActions;
   );
 }
 
-// The content of the detail page's Remote access panel: each way in under its caption, the editors and the command
-// for a terminal, then the link to the setup both need. Without an alias label the plugin command stands in, since
-// the page cannot build the alias, and the setup dialog has no alias to show.
+// The detail page's Remote access panel. Without an alias the plugin command stands in, since the page cannot
+// build the alias, and the setup dialog has none to show.
 export function RemoteAccessControls({ workspace, actions }: { workspace: Workspace; actions: RemoteAccessActions }) {
   const { alias } = actions;
   return (

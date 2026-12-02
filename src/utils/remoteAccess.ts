@@ -11,17 +11,18 @@ const ALIAS_SUFFIX = 'jk8s';
 // The plugin's default --remote-path, the folder VS Code opens.
 const REMOTE_HOME = '/home/jovyan';
 
-// The "{ide}-remote" connection types an editor reaches through its own handler, typically a plugin: hyphen-separated
-// alphanumeric segments ending in -remote, the operator's IsRemoteConnectionType rule.
+// The "{ide}-remote" connection types, which an editor reaches through a handler of its own and not through the
+// kubectl-workspace plugin: hyphen-separated alphanumeric segments ending in -remote, the operator's
+// IsRemoteConnectionType rule.
 const REMOTE_TYPE_PATTERN = /^[a-zA-Z0-9]+(-[a-zA-Z0-9]+)*-remote$/;
 
-// What the detail page says about remote access. The operator writes connectionTypes only while the workspace
-// runs and clears it otherwise, so nothing is known about a workspace that is not Running. A status without the
-// field comes from an operator before the field and routes a browser only.
-export type RemoteAccessState = 'pending' | 'ssh' | 'ownerOnly' | 'platform' | 'none';
+// Whether the viewer has a way into a workspace from their own computer. The operator lists the connection types of
+// a running workspace and clears them when it stops, so a workspace that is not Running tells nothing. The field is
+// also absent without an access strategy and on operators before v0.5.0.
+export type RemoteAccessState = 'notRunning' | 'ssh' | 'ownerOnly' | 'platform' | 'none';
 
 export function remoteAccessState(workspace: Workspace, k8sUser: string | null | undefined): RemoteAccessState {
-  if (getWorkspaceStatus(workspace) !== 'Running') return 'pending';
+  if (getWorkspaceStatus(workspace) !== 'Running') return 'notRunning';
   const types = workspace.status?.connectionTypes ?? [];
   const ssh = types.includes(SSH_CONNECTION_TYPE);
   if (!ssh && !types.some((type) => REMOTE_TYPE_PATTERN.test(type))) return 'none';

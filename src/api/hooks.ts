@@ -80,8 +80,8 @@ export function useClusterAccess(enabled = true) {
 export interface RemoteAccess {
   state: RemoteAccessState;
   // The alias label, once the viewer may connect over SSH: the cluster name the Kubectl Access page is
-  // configured with, requested only then, and only when the plugin accepts it as a label. Undefined hides
-  // the SSH controls.
+  // configured with, requested only then, and only when the plugin accepts it as a label. Without it the
+  // page cannot build the alias.
   clusterName: string | undefined;
   // The viewer's identity or the cluster access answer is still on its way.
   isLoading: boolean;
