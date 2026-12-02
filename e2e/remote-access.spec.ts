@@ -68,7 +68,7 @@ test.describe('Remote access over SSH', () => {
     await expect(page.getByRole('link', { name: 'Open in Cursor' })).toHaveAttribute('href', editorLink('cursor'));
     await expect(page.getByRole('link', { name: 'Open in Kiro' })).toHaveAttribute('href', editorLink('kiro'));
     await expect(page.getByText(`ssh ${ALIAS}`)).toBeVisible();
-    await page.getByRole('button', { name: 'Setup instructions' }).click();
+    await page.getByRole('button', { name: 'setup instructions', exact: true }).click();
     const dialog = page.getByRole('dialog');
     await expect(dialog.getByRole('heading', { name: 'Remote access setup' })).toBeVisible();
     await expect(dialog.getByText(`kubectl workspace ssh-config --write --context ${KIND_CLUSTER} --cluster-name ${KIND_CLUSTER}`)).toBeVisible();

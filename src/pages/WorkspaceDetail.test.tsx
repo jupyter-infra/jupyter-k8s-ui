@@ -72,7 +72,7 @@ describe('WorkspaceDetail remote access row', () => {
     ]);
     expect(screen.getByText('ssh test-ws.team-b.eks-demo.jk8s')).toBeDefined();
     await act(async () => {
-      fireEvent.click(screen.getByRole('button', { name: 'Setup instructions' }));
+      fireEvent.click(screen.getByRole('button', { name: 'setup instructions' }));
     });
     expect(screen.getByRole('heading', { name: 'Remote access setup' })).toBeDefined();
   });
@@ -130,12 +130,13 @@ describe('WorkspaceDetail remote access row', () => {
   test.each([
     ['without the cluster access configuration', new ApiError('Cluster access configuration not available', 404)],
     ['when the cluster access request fails', new ApiError('Invalid cluster name configuration', 500)],
-  ])('%s the panel carries the plugin command instead of the editor buttons', async (_label, error) => {
+  ])('%s the panel carries the plugin command instead of the editor buttons and the setup link', async (_label, error) => {
     getClusterAccess.mockRejectedValueOnce(error);
     await renderDetail(sshWorkspace());
     expect(await screen.findByText('kubectl workspace open test-ws -n team-b')).toBeDefined();
     expect(screen.getByRole('button', { name: 'Copy kubectl workspace open test-ws -n team-b' })).toBeDefined();
     expect(screen.queryByRole('link', { name: /open in vs code/i })).toBeNull();
+    expect(screen.queryAllByRole('button', { name: 'setup instructions' })).toHaveLength(0);
   });
 
   test.each([

@@ -34,3 +34,8 @@
   align-items: center;
   gap: 12px 16px;
 }
+
+/* Under the controls, not under the captions. */
+.setupHint {
+  grid-column: 2;
+}

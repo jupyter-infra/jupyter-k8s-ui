@@ -251,6 +251,8 @@ export const strings = {
     sshCopied: 'SSH command copied',
     sshCopyFailed: 'Could not copy the SSH command',
     setup: 'Setup instructions',
+    setupHintBefore: 'Before first use on this computer, follow the',
+    setupHintLink: 'setup instructions',
     setupTitle: 'Remote access setup',
     remoteAccess: 'Remote access',
     remoteAccessPending: 'Shown once the workspace is running',

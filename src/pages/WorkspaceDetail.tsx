@@ -8,7 +8,6 @@ import {
   Stop,
   OpenInNew,
   Edit,
-  Tune,
   Speed,
   Memory,
   DeveloperBoard,
@@ -182,16 +181,9 @@ function WorkspaceDetailContent({ workspace }: { workspace: Workspace }) {
         <Box className={styles.mainColumn}>
           {sshOffered && (
             <Paper className={styles.section} elevation={0}>
-              <Stack direction="row" alignItems="flex-start" justifyContent="space-between" gap={2}>
-                <Typography variant="h6" className={styles.sectionTitle}>
-                  {strings.remote.remoteAccess}
-                </Typography>
-                {remote.alias !== undefined && (
-                  <Button size="small" startIcon={<Tune fontSize="small" />} onClick={() => remote.openDialog()}>
-                    {strings.remote.setup}
-                  </Button>
-                )}
-              </Stack>
+              <Typography variant="h6" className={styles.sectionTitle}>
+                {strings.remote.remoteAccess}
+              </Typography>
               <RemoteAccessControls workspace={workspace} actions={remote} />
             </Paper>
           )}
