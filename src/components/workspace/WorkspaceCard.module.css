@@ -57,9 +57,11 @@
   font-size: 14px;
 }
 
-/* The editors take the footer's first line; the other actions follow on the next. */
+/* The editors take the footer's first line; the other actions follow on the next. The 3px put the caption
+   above the first button's icon, which sits that far inside its button. */
 .editors {
   flex: 0 0 100%;
+  padding-left: 3px;
 }
 
 .actions {
