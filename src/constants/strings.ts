@@ -258,9 +258,9 @@ export const strings = {
     remoteAccessPlatform: "Through the platform's own tools",
     remoteAccessDisabled: 'Not enabled',
     dialogIntro: (editor: string) =>
-      `${editor} opens this workspace over SSH through the kubectl-workspace plugin. If ${editor} did not open, set up this machine once, then use Open in ${editor} below.`,
+      `${editor} opens this workspace over SSH through the kubectl-workspace plugin. If ${editor} did not open, set up this computer once, then use Open in ${editor} below.`,
     setupIntro:
-      'Desktop editors open this workspace over SSH through the kubectl-workspace plugin. Set up this machine once, then open the workspace with one of the editors below.',
+      'Desktop editors open this workspace over SSH through the kubectl-workspace plugin. Set up this computer once, then open the workspace with one of the editors below.',
     stepEditorBefore: 'Install',
     stepEditorLast: 'or',
     stepExtensionBefore: 'Each needs its Remote-SSH extension:',
