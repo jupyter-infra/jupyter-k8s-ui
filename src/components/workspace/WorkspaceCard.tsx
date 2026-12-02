@@ -149,14 +149,14 @@ export function WorkspaceCard({ workspace }: WorkspaceCardProps) {
               <Typography variant="caption">{spec.storage?.size ? formatMemoryGiB(spec.storage.size) : '—'}</Typography>
             </Stack>
           </Stack>
+        </CardContent>
+
+        <Box className={styles.actions}>
           {remote.alias !== undefined && (
             <Box className={styles.editors}>
               <OpenInEditors actions={remote} />
             </Box>
           )}
-        </CardContent>
-
-        <Box className={styles.actions}>
           <Button size="small" startIcon={<Info fontSize="small" />} onClick={handleViewDetails} color="secondary">
             {strings.workspace.details}
           </Button>
