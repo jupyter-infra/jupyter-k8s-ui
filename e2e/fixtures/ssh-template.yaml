@@ -22,3 +22,9 @@ spec:
     limits:
       cpu: 500m
       memory: 256Mi
+  # A mount path other than the operator's default, /home/jovyan, so the spec shows the editor links follow it.
+  primaryStorage:
+    defaultSize: '1Gi'
+    minSize: '1Gi'
+    maxSize: '10Gi'
+    defaultMountPath: '/data'

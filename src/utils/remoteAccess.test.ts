@@ -7,6 +7,7 @@ import {
   isAliasLabel,
   kubectlOpenCommand,
   remoteAccessState,
+  remoteFolder,
   sshAlias,
   sshCommand,
   sshConfigCommand,
@@ -112,6 +113,18 @@ describe('isAliasLabel', () => {
   });
 });
 
+describe('remoteFolder', () => {
+  test.each([
+    ['a workspace without storage', '/home/jovyan', makeWorkspace()],
+    ['storage without a mount path', '/home/jovyan', makeWorkspace({ spec: { storage: { size: '10Gi' } } })],
+    ['storage mounted at /data', '/data', makeWorkspace({ spec: { storage: { size: '10Gi', mountPath: '/data' } } })],
+    ["storage mounted at another user's home", '/home/coder', makeWorkspace({ spec: { storage: { mountPath: '/home/coder' } } })],
+    ['a mount path that is not absolute', '/home/jovyan', makeWorkspace({ spec: { storage: { mountPath: 'data' } } })],
+  ])('%s -> %s', (_label, expected, workspace) => {
+    expect(remoteFolder(workspace)).toBe(expected);
+  });
+});
+
 describe('alias and commands', () => {
   const workspace = makeWorkspace({ name: 'my.ws', metadata: { namespace: 'team-b' } });
 
@@ -125,7 +138,22 @@ describe('alias and commands', () => {
     ['cursor', 'cursor://vscode-remote/ssh-remote+my.ws.team-b.eks-demo.jk8s/home/jovyan?windowId=_blank'],
     ['kiro', 'kiro://vscode-remote/ssh-remote+my.ws.team-b.eks-demo.jk8s/home/jovyan?windowId=_blank'],
   ] as const)("%s's Remote-SSH link to the home folder in a new window", (editor, link) => {
-    expect(editorRemoteLink(editor, 'my.ws.team-b.eks-demo.jk8s')).toBe(link);
+    expect(editorRemoteLink(editor, 'my.ws.team-b.eks-demo.jk8s', remoteFolder(workspace))).toBe(link);
+  });
+
+  // The escaped column is what Go's URL.EscapedPath, which the plugin's open uses, prints for the folder.
+  test.each([
+    ['/data', '/data'],
+    ['/home/coder/my project #1', '/home/coder/my%20project%20%231'],
+    ['/data/a?b', '/data/a%3Fb'],
+    ['/data/50%/naïve', '/data/50%25/na%C3%AFve'],
+    ["/a(b)!*'", '/a%28b%29%21%2A%27'],
+    ['/x$&+,;=:@~._-', '/x$&+,;=:@~._-'],
+  ])('the link opens the folder %s, written as the plugin writes it', (folder, escaped) => {
+    const link = editorRemoteLink('vscode', 'my.ws.team-b.eks-demo.jk8s', folder);
+    expect(link).toBe(`vscode://vscode-remote/ssh-remote+my.ws.team-b.eks-demo.jk8s${escaped}?windowId=_blank`);
+    const { pathname, search, hash } = new URL(link);
+    expect([decodeURIComponent(pathname), search, hash]).toEqual([`/ssh-remote+my.ws.team-b.eks-demo.jk8s${folder}`, '?windowId=_blank', '']);
   });
 
   test('the commands name the alias, the context and the workspace with its namespace', () => {
@@ -142,6 +170,19 @@ describe('alias and commands', () => {
     ['kiro', 'kubectl workspace open my.ws -n team-b --context eks-demo --editor kiro'],
   ] as const)('the open command for a dialog named after %s', (editor, command) => {
     expect(kubectlOpenCommand(workspace, { editor, context: 'eks-demo' })).toBe(command);
+  });
+
+  // The command names the folder the links open, unless that is the plugin's own default.
+  test.each([
+    ['at the default folder', '/home/jovyan', undefined, 'kubectl workspace open my.ws -n team-b --context eks-demo'],
+    ['at /data', '/data', undefined, 'kubectl workspace open my.ws -n team-b --context eks-demo --remote-path /data'],
+    ['at /data, for Kiro', '/data', 'kiro', 'kubectl workspace open my.ws -n team-b --context eks-demo --remote-path /data --editor kiro'],
+    ['at a folder with a space', '/data/my project', undefined, "kubectl workspace open my.ws -n team-b --context eks-demo --remote-path '/data/my project'"],
+    // The mount path of a Public workspace is another user's text, and a quote or a `;` in it would end the word.
+    ['at a folder no quoting keeps as one word', "/data/it's; id", undefined, 'kubectl workspace open my.ws -n team-b --context eks-demo'],
+  ] as const)('the open command for a workspace with storage mounted %s', (_label, mountPath, editor, command) => {
+    const mounted = makeWorkspace({ name: 'my.ws', metadata: { namespace: 'team-b' }, spec: { storage: { mountPath } } });
+    expect(kubectlOpenCommand(mounted, { editor, context: 'eks-demo' })).toBe(command);
   });
 });
 
@@ -165,8 +206,9 @@ function readByEach(host: string): unknown[] {
 }
 
 describe("the host in an editor's link", () => {
+  const FOLDER = '/home/jovyan';
   const aliasOf = (name: string) => `${name}.team-b.eks-demo.jk8s`;
-  const hostOf = (link: string) => link.slice(link.indexOf('ssh-remote+') + 'ssh-remote+'.length, link.lastIndexOf('/home/jovyan?windowId=_blank'));
+  const hostOf = (link: string) => link.slice(link.indexOf('ssh-remote+') + 'ssh-remote+'.length, link.lastIndexOf(`${FOLDER}?windowId=_blank`));
   const encoded = (entry: object) => Buffer.from(JSON.stringify(entry)).toString('hex');
   const readings = (host: string) => readByEach(host).map((read, index) => `${READERS[index][0]}: ${String(read)}`);
   const allRead = (alias: string) => READERS.map(([editor]) => `${editor}: ${alias}`);
@@ -175,7 +217,7 @@ describe("the host in an editor's link", () => {
   test.each(['ml-training', 'data-science', 'e2e-vscode-1', '2024-forecast', '3090-run', 'efbbbf31-x'])(
     'a workspace named %s keeps its alias as the host, which every editor reads as that name',
     (name) => {
-      const host = hostOf(editorRemoteLink('vscode', aliasOf(name)));
+      const host = hostOf(editorRemoteLink('vscode', aliasOf(name), FOLDER));
       expect(host).toBe(aliasOf(name));
       expect(readings(host)).toEqual(allRead(aliasOf(name)));
     },
@@ -190,7 +232,7 @@ describe("the host in an editor's link", () => {
     ["the hex of another host's entry", encoded({ hostName: 'x.io' })],
     ['the hex of an entry with ssh arguments', encoded({ hostName: 'x.io', sshArgs: ['-oProxyCommand=id'] })],
   ])('a workspace named %s, which the editors would read as an encoded host, gets its alias in the encoded form', (_label, name) => {
-    const host = hostOf(editorRemoteLink('vscode', aliasOf(name)));
+    const host = hostOf(editorRemoteLink('vscode', aliasOf(name), FOLDER));
     expect(host).toBe(encoded({ hostName: aliasOf(name) }));
     expect(readings(host)).toEqual(allRead(aliasOf(name)));
   });
@@ -203,7 +245,7 @@ describe("the host in an editor's link", () => {
     const misread = prefixes
       .flatMap((prefix) => (/[a-f]/.test(prefix) ? [prefix, prefix.toUpperCase()] : [prefix]))
       .map((prefix) => aliasOf(`${prefix}-x`))
-      .filter((alias) => readByEach(hostOf(editorRemoteLink('vscode', alias))).some((read) => read !== alias));
+      .filter((alias) => readByEach(hostOf(editorRemoteLink('vscode', alias, FOLDER))).some((read) => read !== alias));
     expect(misread.slice(0, 5)).toEqual([]);
   });
 });

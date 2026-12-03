@@ -297,6 +297,19 @@ describe('WorkspaceCard open controls', () => {
     expect(within(dialog).getByText('kubectl workspace open test-ws -n default --context eks-demo')).toBeDefined();
   });
 
+  test("storage mounted at /data: the editor buttons open that folder and the dialog's open command names it", async () => {
+    await renderCard(vscodeWorkspace({ spec: { appType: 'vscode', storage: { size: '10Gi', mountPath: '/data' } } }));
+    const primary = await screen.findByRole('link', { name: 'Open in VS Code' });
+    const atData = (link: string) => link.replace('/home/jovyan', '/data');
+    expect(editorLinks().map(([, href]) => href)).toEqual([VSCODE, CURSOR, KIRO].map(atData));
+    await act(async () => {
+      fireEvent.click(primary);
+    });
+    const dialog = screen.getByRole('dialog');
+    expect(within(dialog).getByText('kubectl workspace open test-ws -n default --context eks-demo --remote-path /data')).toBeDefined();
+    expect(within(dialog).getByRole('link', { name: 'Open in VS Code' }).getAttribute('href')).toBe(atData(VSCODE));
+  });
+
   test('an editor button opens the dialog named after it, with its download link and its Remote-SSH extension first', async () => {
     await renderCard(vscodeWorkspace());
     const kiro = await screen.findByRole('link', { name: 'Open in Kiro' });

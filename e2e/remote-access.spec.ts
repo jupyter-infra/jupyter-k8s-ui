@@ -10,7 +10,8 @@ const RUN_ID = `e2e-ra-${Date.now()}`;
 const SSH_WS = `${RUN_ID}-ssh`;
 const PLAIN_WS = `${RUN_ID}-plain`;
 const ALIAS = `${SSH_WS}.default.${KIND_CLUSTER}.jk8s`;
-const editorLink = (scheme: string) => `${scheme}://vscode-remote/ssh-remote+${ALIAS}/home/jovyan?windowId=_blank`;
+// The links open /data, where ssh-template.yaml mounts the workspace's storage.
+const editorLink = (scheme: string) => `${scheme}://vscode-remote/ssh-remote+${ALIAS}/data?windowId=_blank`;
 
 async function createFromTemplate(page: Page, template: RegExp, name: string) {
   await page.goto('/create');
@@ -40,6 +41,7 @@ test.describe('Remote access over SSH', () => {
   }) => {
     const card = await createFromTemplate(page, /select ssh template template/i, SSH_WS);
     expect(kubectlGet(`workspace ${SSH_WS}`, '{.spec.accessStrategy.name}')).toBe('e2e-ssh');
+    expect(kubectlGet(`workspace ${SSH_WS}`, '{.spec.storage.mountPath}')).toBe('/data');
     expect(kubectlGet(`workspace ${SSH_WS}`, '{.status.connectionTypes}')).toContain('ssh-over-websocket');
     await expect(card.getByRole('link', { name: 'Open in VS Code' })).toHaveAttribute('href', editorLink('vscode'));
     await expect(card.getByRole('link', { name: 'Open in Cursor' })).toHaveAttribute('href', editorLink('cursor'));
@@ -73,7 +75,7 @@ test.describe('Remote access over SSH', () => {
     await expect(dialog.getByRole('heading', { name: 'Remote access setup' })).toBeVisible();
     await expect(dialog.getByText(`kubectl workspace ssh-config --write --context ${KIND_CLUSTER} --cluster-name ${KIND_CLUSTER}`)).toBeVisible();
     await expect(dialog.getByText(`ssh ${ALIAS}`)).toBeVisible();
-    await expect(dialog.getByText(`kubectl workspace open ${SSH_WS} -n default --context ${KIND_CLUSTER}`, { exact: true })).toBeVisible();
+    await expect(dialog.getByText(`kubectl workspace open ${SSH_WS} -n default --context ${KIND_CLUSTER} --remote-path /data`, { exact: true })).toBeVisible();
   });
 
   test('a browser workspace without the SSH route gets no editor buttons, a menu without the section, and no Remote access row', async ({ page }) => {

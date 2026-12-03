@@ -41,7 +41,7 @@ function EditorButtons({ actions, alias, size = 'small' }: EditorButtonsProps) {
         <Button
           key={editor}
           component="a"
-          href={editorRemoteLink(editor, alias)}
+          href={editorRemoteLink(editor, alias, actions.folder)}
           aria-label={strings.remote.openIn(EDITOR_INFO[editor].name)}
           onClick={actions.dialog.open ? undefined : () => actions.openDialog(editor)}
           size={size}
@@ -187,7 +187,7 @@ function SetupDialog({ workspace, clusterName, alias, actions }: SetupDialogProp
           {strings.common.close}
         </Button>
         {editor && editorName ? (
-          <Button component="a" href={editorRemoteLink(editor, alias)} variant="contained">
+          <Button component="a" href={editorRemoteLink(editor, alias, actions.folder)} variant="contained">
             {strings.remote.openIn(editorName)}
           </Button>
         ) : (

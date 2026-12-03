@@ -2,12 +2,14 @@ import { useState } from 'react';
 import type { Workspace } from '../types';
 import type { Editor } from '../constants';
 import { useRemoteAccess, type RemoteAccess } from '../api';
-import { sshAlias } from '../utils';
+import { remoteFolder, sshAlias } from '../utils';
 
 // What the viewer can do with a workspace over SSH, and the dialog state the controls share.
 export interface RemoteAccessActions extends RemoteAccess {
   // The alias the plugin routes, built from the cluster name and undefined without one.
   alias: string | undefined;
+  // The folder the editor links open, where the workspace's storage is mounted.
+  folder: string;
   // The setup dialog, and the editor it was last opened for (undefined from the setup entry); the editor outlives
   // the open flag so the dialog keeps its title through the closing transition.
   dialog: { open: boolean; editor: Editor | undefined };
@@ -26,6 +28,7 @@ export function useRemoteAccessActions(workspace: Workspace): RemoteAccessAction
   return {
     ...remoteAccess,
     alias,
+    folder: remoteFolder(workspace),
     dialog,
     openDialog: (editor) => setDialog({ open: true, editor }),
     closeDialog: () => setDialog((current) => ({ ...current, open: false })),
