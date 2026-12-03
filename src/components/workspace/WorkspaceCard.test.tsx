@@ -294,6 +294,7 @@ describe('WorkspaceCard open controls', () => {
     });
     const dialog = screen.getByRole('dialog');
     expect(within(dialog).getByRole('heading', { name: 'Open in VS Code' })).toBeDefined();
+    expect(within(dialog).getByText('If the editor cannot connect, this command signs you in and opens it:')).toBeDefined();
     expect(within(dialog).getByText('kubectl workspace open test-ws -n default --context eks-demo')).toBeDefined();
   });
 

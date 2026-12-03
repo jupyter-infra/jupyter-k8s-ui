@@ -273,7 +273,7 @@ export const strings = {
     stepSshConfig: 'Once per cluster, install the SSH configuration entry:',
     stepConnect: (editor?: string) =>
       editor ? `Then open the workspace with Open in ${editor}, or from a terminal:` : 'Then open the workspace in your editor, or from a terminal:',
-    stepOpenCommand: 'The plugin can also launch the editor:',
+    stepOpenCommand: 'If the editor cannot connect, this command signs you in and opens it:',
     aliasNote: (cluster: string) =>
       `The alias uses the cluster name "${cluster}", the name the command above installs the SSH entry under. An entry kept under another name is reached with kubectl workspace open.`,
     pluginInstallUrl: 'https://github.com/jupyter-infra/kubectl-workspace#install',
