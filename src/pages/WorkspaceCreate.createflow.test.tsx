@@ -293,6 +293,9 @@ describe('template-aware simple create', () => {
 
     expect((screen.getByRole('button', { name: /^private$/i }) as HTMLButtonElement).disabled).toBe(true);
     expect(screen.getByText(strings.workspace.accessPinnedHint('shared-tmpl', 'Public'))).toBeTruthy();
+    // Both the locked toggle and its lock icon carry the hover text.
+    expect(screen.getByTestId('access-locked-toggle').getAttribute('aria-label')).toBe(strings.workspace.accessLockedTooltip);
+    expect(screen.getByTestId('access-locked-icon').closest('[aria-label]')?.getAttribute('aria-label')).toBe(strings.workspace.accessLockedTooltip);
     submit();
 
     await waitFor(() => expect(createSimpleSpy).toHaveBeenCalledTimes(1));

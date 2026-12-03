@@ -124,6 +124,8 @@ export const strings = {
     // Shown beside the locked toggle when the template pins accessType.
     accessPinnedHint: (template: string, accessType: 'Public' | 'OwnerOnly') =>
       `The ${template} template creates ${accessType === 'OwnerOnly' ? 'private' : 'public'} workspaces.`,
+    // Hover text on the locked toggle and its lock icon.
+    accessLockedTooltip: 'This template locks access. Use the YAML editor to change this setting.',
     // Template card line when the template pins accessType.
     templatePinnedAccess: (accessType: 'Public' | 'OwnerOnly') => (accessType === 'OwnerOnly' ? 'Private workspaces' : 'Public workspaces'),
 
