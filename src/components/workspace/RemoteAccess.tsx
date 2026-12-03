@@ -2,7 +2,7 @@ import { Button, Dialog, DialogActions, DialogContent, DialogTitle, Link, Stack,
 import type { Workspace } from '../../types';
 import { strings, EDITORS, EDITOR_INFO } from '../../constants';
 import type { Editor } from '../../constants';
-import { editorOrder, editorRemoteLink, kubectlOpenCommand, sshCommand, sshConfigCommand } from '../../utils';
+import { editorExtensionLink, editorOrder, editorRemoteLink, kubectlOpenCommand, sshCommand, sshConfigCommand } from '../../utils';
 import type { RemoteAccessActions } from '../../hooks';
 import { editorIcon } from '../icons/editorIcon';
 import { NamespacedLink } from '../ui/NamespacedLink';
@@ -212,19 +212,15 @@ function EditorMention({ editor, last }: { editor: Editor; last: boolean }) {
   );
 }
 
-// One editor's Remote-SSH extension in the install step: its identifier, linked where its gallery has a public page.
+// One editor's Remote-SSH extension in the install step: its identifier, linked to its page inside the editor. The
+// link is handed to the desktop app like an editor button's, so it opens no browser tab.
 function ExtensionMention({ editor, last }: { editor: Editor; last: boolean }) {
-  const { name, extension } = EDITOR_INFO[editor];
-  const id = <code className={styles.inlineCode}>{extension.id}</code>;
+  const { name, extensionId } = EDITOR_INFO[editor];
   return (
     <>
-      {extension.url ? (
-        <Link href={extension.url} target="_blank" rel="noopener">
-          {id}
-        </Link>
-      ) : (
-        id
-      )}
+      <Link href={editorExtensionLink(editor)}>
+        <code className={styles.inlineCode}>{extensionId}</code>
+      </Link>
       {` ${strings.remote.stepExtensionFor} ${name}`}
       {last ? '.' : ', '}
     </>

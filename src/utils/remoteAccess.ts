@@ -1,5 +1,5 @@
 import type { Workspace } from '../types';
-import { EDITORS, type Editor } from '../constants/editors';
+import { EDITORS, EDITOR_INFO, type Editor } from '../constants/editors';
 import { hasBrowserUI } from '../constants/appTypes';
 import { getWorkspaceStatus, isOwnerOrPublic, isValidK8sName } from './workspace';
 
@@ -96,6 +96,10 @@ function escapedPath(folder: string): string {
 // editor's own scheme, which is its key in constants/editors.ts, on the shared path; windowId=_blank opens a new window.
 export const editorRemoteLink = (editor: Editor, alias: string, folder: string): string =>
   `${editor}://vscode-remote/ssh-remote+${linkHost(alias)}${escapedPath(folder)}?windowId=_blank`;
+
+// The page of an editor's Remote-SSH extension inside the editor itself, where its Install button is: each editor
+// opens <scheme>:extension/<id> in its extensions view.
+export const editorExtensionLink = (editor: Editor): string => `${editor}:extension/${EDITOR_INFO[editor].extensionId}`;
 
 // The editors with `first` moved to the front, for a dialog named after the editor the viewer clicked.
 export function editorOrder(first?: Editor): Editor[] {

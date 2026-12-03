@@ -2,6 +2,7 @@ import { describe, expect, test } from 'bun:test';
 import { makeWorkspace } from '../test-utils';
 import {
   canOpenInBrowser,
+  editorExtensionLink,
   editorOrder,
   editorRemoteLink,
   isAliasLabel,
@@ -154,6 +155,14 @@ describe('alias and commands', () => {
     expect(link).toBe(`vscode://vscode-remote/ssh-remote+my.ws.team-b.eks-demo.jk8s${escaped}?windowId=_blank`);
     const { pathname, search, hash } = new URL(link);
     expect([decodeURIComponent(pathname), search, hash]).toEqual([`/ssh-remote+my.ws.team-b.eks-demo.jk8s${folder}`, '?windowId=_blank', '']);
+  });
+
+  test.each([
+    ['vscode', 'vscode:extension/ms-vscode-remote.remote-ssh'],
+    ['cursor', 'cursor:extension/anysphere.remote-ssh'],
+    ['kiro', 'kiro:extension/jeanp413.open-remote-ssh'],
+  ] as const)("the link to %s's Remote-SSH extension opens its page inside that editor", (editor, link) => {
+    expect(editorExtensionLink(editor)).toBe(link);
   });
 
   test('the commands name the alias, the context and the workspace with its namespace', () => {

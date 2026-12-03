@@ -321,15 +321,14 @@ describe('WorkspaceCard open controls', () => {
     const links = within(dialog)
       .getAllByRole('link')
       .map((link) => [link.textContent, link.getAttribute('href')]);
-    expect(links.slice(0, 5)).toEqual([
+    expect(links.slice(0, 6)).toEqual([
       ['Kiro', 'https://kiro.dev/'],
       ['VS Code', 'https://code.visualstudio.com/'],
       ['Cursor', 'https://cursor.com/'],
-      ['jeanp413.open-remote-ssh', 'https://open-vsx.org/extension/jeanp413/open-remote-ssh'],
-      ['ms-vscode-remote.remote-ssh', 'https://marketplace.visualstudio.com/items?itemName=ms-vscode-remote.remote-ssh'],
+      ['jeanp413.open-remote-ssh', 'kiro:extension/jeanp413.open-remote-ssh'],
+      ['ms-vscode-remote.remote-ssh', 'vscode:extension/ms-vscode-remote.remote-ssh'],
+      ['anysphere.remote-ssh', 'cursor:extension/anysphere.remote-ssh'],
     ]);
-    // Cursor's gallery has no public page, so its extension is named without a link.
-    expect(within(dialog).getByText('anysphere.remote-ssh').closest('a') === null).toBe(true);
     expect(within(dialog).getByRole('link', { name: 'install instructions' }).getAttribute('href')).toBe(
       'https://github.com/jupyter-infra/kubectl-workspace#install',
     );
