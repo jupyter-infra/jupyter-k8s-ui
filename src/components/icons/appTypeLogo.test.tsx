@@ -28,4 +28,18 @@ describe('getAppTypeLogo', () => {
   test.each([undefined, '', 'code-server', 'rstudio'])('unknown / unset appType %p falls back to the neutral icon', (appType) => {
     expect(hasBrandedLogo(appType)).toBe(false);
   });
+
+  // The VS Code file carries element ids, so a copy refers to the one definition instead of repeating them.
+  test('the vscode logo is a reference to its shared definition at the size asked for, under the same test id', () => {
+    render(<div>{getAppTypeLogo('vscode', 36)}</div>);
+    const logo = screen.getByTestId('app-type-logo-svg');
+    const use = logo.firstElementChild!;
+    const drawn = [logo.getAttribute('width'), logo.getAttribute('height'), use.tagName.toLowerCase(), use.getAttribute('href'), use.getAttribute('width')];
+    expect(drawn).toEqual(['36', '36', 'use', '#logo-vscode', '36']);
+  });
+
+  test('the Jupyter logo stays inline, where it takes its color from the page', () => {
+    render(<div>{getAppTypeLogo('jupyterlab')}</div>);
+    expect(screen.getByTestId('app-type-logo-svg').querySelectorAll('use').length).toBe(0);
+  });
 });

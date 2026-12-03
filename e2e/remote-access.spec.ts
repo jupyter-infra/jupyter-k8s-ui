@@ -90,6 +90,22 @@ test.describe('Remote access over SSH', () => {
     await expect(page.getByRole('link', { name: /open in/i })).toHaveCount(0);
   });
 
+  // The VS Code and Kiro logo files carry element ids. Inlined, the card's app logo and its editor button would repeat them.
+  test('with the SSH workspace on the list, no element id appears twice in the page and each logo copy finds its definition', async ({ page }) => {
+    await page.goto('/');
+    await page.getByRole('button', { name: /all/i }).click();
+    const card = cardByName(page, SSH_WS);
+    await expect(card.getByRole('link', { name: 'Open in VS Code' })).toBeVisible();
+    const repeated = await page.evaluate(() => {
+      const ids = Array.from(document.querySelectorAll('[id]'), (element) => element.id);
+      return [...new Set(ids.filter((id, index) => ids.indexOf(id) !== index))];
+    });
+    expect(repeated).toEqual([]);
+    // A reference whose definition is not in the page draws nothing and has no width.
+    const widths = await card.locator('use').evaluateAll((copies) => copies.map((copy) => copy.getBoundingClientRect().width > 0));
+    expect(widths).toEqual([true, true, true]);
+  });
+
   test('stopping the SSH workspace clears the field, and its page has neither the panel nor a reason', async ({ page }) => {
     await page.goto('/');
     await page.getByRole('button', { name: /all/i }).click();

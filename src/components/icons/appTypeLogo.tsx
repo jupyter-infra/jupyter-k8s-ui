@@ -11,18 +11,19 @@ import type { ComponentType, SVGProps, ReactNode } from 'react';
 import { Apps } from '@mui/icons-material';
 import { normalizeAppType } from '../../constants';
 import JupyterLogo from '../../assets/logos/jupyter.svg?react';
-import VSCodeLogo from '../../assets/logos/vscode.svg?react';
+import { sharedLogo, type SharedLogo } from './sharedLogo';
 
-type LogoComponent = ComponentType<SVGProps<SVGSVGElement>>;
+// A logo is inlined where it takes its color from the page. One whose file carries element ids is a shared logo.
+type AppTypeLogo = { inline: ComponentType<SVGProps<SVGSVGElement>> } | { shared: SharedLogo };
 
 // Keyed by NORMALIZED appType (lowercased, `-`/`_`/spaces stripped).
 // jupyter / jupyterlab share the Jupyter mark.
 // Normalizing means `jupyter-lab`, `jupyter_lab`, and `JupyterLab`
 // resolve to the same entry instead of silently falling back.
-const APP_TYPE_LOGOS: Record<string, LogoComponent> = {
-  jupyter: JupyterLogo,
-  jupyterlab: JupyterLogo,
-  vscode: VSCodeLogo,
+const APP_TYPE_LOGOS: Record<string, AppTypeLogo> = {
+  jupyter: { inline: JupyterLogo },
+  jupyterlab: { inline: JupyterLogo },
+  vscode: { shared: 'vscode' },
   // future: admin-supplied logos.
 };
 
@@ -30,9 +31,9 @@ const APP_TYPE_LOGOS: Record<string, LogoComponent> = {
 // logo carries a `data-testid="app-type-logo-svg"` so tests can distinguish a real logo from
 // the fallback (the fallback renders no such element).
 export function getAppTypeLogo(appType?: string, size = 28): ReactNode {
-  const Logo = appType ? APP_TYPE_LOGOS[normalizeAppType(appType)] : undefined;
-  if (Logo) {
-    return <Logo width={size} height={size} aria-hidden="true" focusable="false" data-testid="app-type-logo-svg" />;
-  }
-  return <Apps sx={{ fontSize: size }} aria-hidden="true" />;
+  const logo = appType ? APP_TYPE_LOGOS[normalizeAppType(appType)] : undefined;
+  if (!logo) return <Apps sx={{ fontSize: size }} aria-hidden="true" />;
+  if ('shared' in logo) return sharedLogo(logo.shared, size, 'app-type-logo-svg');
+  const Logo = logo.inline;
+  return <Logo width={size} height={size} aria-hidden="true" focusable="false" data-testid="app-type-logo-svg" />;
 }

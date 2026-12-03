@@ -5,6 +5,7 @@ import { CircularProgress, Box } from '@mui/material';
 import { AuthProvider, ThemeProvider } from './context';
 import { NamespaceProvider } from './context/NamespaceContext';
 import { ErrorBoundary, Layout } from './components';
+import { LogoDefinitions } from './components/icons/LogoDefinitions';
 import { isAuthError } from './api/auth-interceptor';
 
 // Lazy load pages for code splitting
@@ -63,6 +64,7 @@ function App() {
     <ErrorBoundary>
       <QueryClientProvider client={queryClient}>
         <ThemeProvider>
+          <LogoDefinitions />
           <AppContent />
         </ThemeProvider>
       </QueryClientProvider>
