@@ -28,10 +28,10 @@ import {
   acceleratorLimits,
   formatCpuCores,
   formatMemoryGiB,
+  canOpenInBrowser,
 } from '../utils';
 import { RemoteAccessControls, RemoteAccessDialog } from '../components/workspace/RemoteAccess';
 import { remoteAccessReason } from '../components/workspace/remoteAccessReason';
-import { canOpenInBrowser } from '../components/workspace/browserOpen';
 import type { Workspace, WorkspaceCondition } from '../types';
 import { strings, ACCELERATOR_LABELS } from '../constants';
 import styles from './WorkspaceDetail.module.css';

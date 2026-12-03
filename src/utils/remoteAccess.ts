@@ -1,5 +1,6 @@
 import type { Workspace } from '../types';
 import { EDITORS, type Editor } from '../constants/editors';
+import { hasBrowserUI } from '../constants/appTypes';
 import { getWorkspaceStatus, isOwnerOrPublic, isValidK8sName } from './workspace';
 
 // The status.connectionTypes value for SSH over a WebSocket (jupyter-k8s#509).
@@ -29,6 +30,17 @@ export function remoteAccessState(workspace: Workspace, k8sUser: string | null |
   // The operator authorizes the viewer before it looks at the connection type, so either route is the owner's.
   if (!isOwnerOrPublic(workspace, k8sUser)) return 'ownerOnly';
   return ssh ? 'ssh' : 'platform';
+}
+
+// Whether the viewer can open the workspace's web app: it runs and has an access URL, the viewer is its owner or
+// it is Public, and its app type serves a browser UI. The card and the detail page share the rule.
+export function canOpenInBrowser(workspace: Workspace, k8sUser: string | null | undefined): boolean {
+  return (
+    getWorkspaceStatus(workspace) === 'Running' &&
+    Boolean(workspace.status?.accessURL) &&
+    isOwnerOrPublic(workspace, k8sUser) &&
+    hasBrowserUI(workspace.spec.appType)
+  );
 }
 
 // Beyond 63 characters the plugin refuses the cluster name as the alias label, and the user installs the entry

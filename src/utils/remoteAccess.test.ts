@@ -1,6 +1,16 @@
 import { describe, expect, test } from 'bun:test';
 import { makeWorkspace } from '../test-utils';
-import { editorOrder, editorRemoteLink, isAliasLabel, kubectlOpenCommand, remoteAccessState, sshAlias, sshCommand, sshConfigCommand } from './remoteAccess';
+import {
+  canOpenInBrowser,
+  editorOrder,
+  editorRemoteLink,
+  isAliasLabel,
+  kubectlOpenCommand,
+  remoteAccessState,
+  sshAlias,
+  sshCommand,
+  sshConfigCommand,
+} from './remoteAccess';
 
 const available = [{ type: 'Available', status: 'True', reason: 'Ready', message: '' }];
 const progressing = [{ type: 'Progressing', status: 'True', reason: 'PullingImage', message: '' }];
@@ -73,6 +83,20 @@ describe('remoteAccessState', () => {
     ],
   ])('%s -> %s', (_label, expected, workspace) => {
     expect(remoteAccessState(workspace, 'alice')).toBe(expected);
+  });
+});
+
+describe('canOpenInBrowser', () => {
+  const open = { accessURL: 'https://ws.example.com', conditions: available };
+  test.each([
+    ['the owner of a Running browser app with an access URL', true, makeWorkspace({ owner: 'alice', status: open })],
+    ['another viewer of a Public one', true, makeWorkspace({ owner: 'bob', status: open })],
+    ['another viewer of an OwnerOnly one', false, makeWorkspace({ owner: 'bob', spec: { accessType: 'OwnerOnly' }, status: open })],
+    ['a Running workspace without an access URL', false, makeWorkspace({ owner: 'alice', status: { ...open, accessURL: '' } })],
+    ['a workspace still starting', false, makeWorkspace({ owner: 'alice', status: { ...open, conditions: progressing } })],
+    ['an app type without a browser UI', false, makeWorkspace({ owner: 'alice', spec: { appType: 'vscode' }, status: open })],
+  ])('%s -> %p', (_label, expected, workspace) => {
+    expect(canOpenInBrowser(workspace, 'alice')).toBe(expected);
   });
 });
 

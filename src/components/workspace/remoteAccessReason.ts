@@ -1,8 +1,7 @@
 import type { Workspace } from '../../types';
-import { strings } from '../../constants';
+import { strings, hasBrowserUI } from '../../constants';
 import type { RemoteAccessActions } from '../../hooks';
 import type { RemoteAccessState } from '../../utils';
-import { hasBrowserUI } from '../icons/appTypeLogo';
 
 const REMOTE_ACCESS_TEXT: Record<Exclude<RemoteAccessState, 'ssh' | 'notRunning'>, string> = {
   ownerOnly: strings.remote.remoteAccessOwnerOnly,

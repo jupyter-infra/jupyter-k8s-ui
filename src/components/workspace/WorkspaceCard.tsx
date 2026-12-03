@@ -15,9 +15,9 @@ import {
   acceleratorLimits,
   formatCpuCores,
   formatMemoryGiB,
+  canOpenInBrowser,
 } from '../../utils';
 import { getAppTypeLogo } from '../icons/appTypeLogo';
-import { canOpenInBrowser } from './browserOpen';
 import { COPY_TOAST_MS, CopyToast } from '../ui/CopyButton';
 import { OpenInEditors, RemoteAccessDialog } from './RemoteAccess';
 import { remoteAccessMenuItems } from './remoteAccessMenu';
