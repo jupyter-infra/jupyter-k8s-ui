@@ -91,6 +91,19 @@ test.describe('Templates that pin the access type', () => {
     await expect(publicToggle(page)).toBeDisabled();
     await expect(page.getByText('The Public Only template creates public workspaces.', { exact: true })).toBeVisible();
 
+    // Hovering the lock icon or the locked toggle explains the lock.
+    const lockedTip = 'This template locks access. Use the YAML editor to change this setting.';
+    const lockedTargets = page.getByLabel(lockedTip, { exact: true });
+    // Only the lock's tooltip: the card just clicked shows its description tooltip while hovered.
+    const lockTooltip = page.getByRole('tooltip').filter({ hasText: lockedTip });
+    await expect(lockedTargets).toHaveCount(2);
+    for (const i of [0, 1]) {
+      await lockedTargets.nth(i).hover();
+      await expect(lockTooltip).toBeVisible();
+      await page.mouse.move(0, 0);
+      await expect(lockTooltip).toHaveCount(0);
+    }
+
     // Locked -> unlocked: the toggle frees up at the free template's default, the hint goes.
     await card(page, 'Alt Template').click();
     await expect(publicToggle(page)).toHaveAttribute('aria-pressed', 'true');
