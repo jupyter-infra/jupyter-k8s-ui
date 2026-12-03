@@ -45,9 +45,29 @@ export function sshAlias(workspace: Workspace, clusterName: string): string {
 
 export const sshCommand = (alias: string): string => `ssh ${alias}`;
 
-// The editor's Remote-SSH link as `kubectl workspace open --editor <editor>` builds it: the editor's own scheme,
-// which is its key in constants/editors.ts, on the shared path; windowId=_blank opens a new window.
-export const editorRemoteLink = (editor: Editor, alias: string): string => `${editor}://vscode-remote/ssh-remote+${alias}${REMOTE_HOME}?windowId=_blank`;
+// Buffer.from(host, 'hex').toString() as the Remote-SSH extensions run it: the leading pairs of hex digits, as text.
+function leadingHexText(host: string): string {
+  const pairs = /^(?:[0-9a-f]{2})*/i.exec(host)?.[0] ?? '';
+  const bytes = Uint8Array.from(pairs.match(/../g) ?? [], (pair) => parseInt(pair, 16));
+  return new TextDecoder('utf-8', { ignoreBOM: true }).decode(bytes);
+}
+
+// The extensions try a link's host as hex of JSON before they take it as a name, so an alias that decodes (a
+// workspace named 30-day-forecast) is written the way they encode a host themselves, hex of {"hostName": alias}.
+function linkHost(alias: string): string {
+  try {
+    JSON.parse(leadingHexText(alias));
+  } catch {
+    return alias;
+  }
+  const entry = new TextEncoder().encode(JSON.stringify({ hostName: alias }));
+  return Array.from(entry, (byte) => byte.toString(16).padStart(2, '0')).join('');
+}
+
+// The editor's Remote-SSH link with the scheme, path and windowId of `kubectl workspace open --editor <editor>`: the
+// editor's own scheme, which is its key in constants/editors.ts, on the shared path; windowId=_blank opens a new window.
+export const editorRemoteLink = (editor: Editor, alias: string): string =>
+  `${editor}://vscode-remote/ssh-remote+${linkHost(alias)}${REMOTE_HOME}?windowId=_blank`;
 
 // The editors with `first` moved to the front, for a dialog named after the editor the viewer clicked.
 export function editorOrder(first?: Editor): Editor[] {

@@ -121,6 +121,69 @@ describe('alias and commands', () => {
   });
 });
 
+// The host name each editor's Remote-SSH extension connects to for a link's host: the first read they share and what
+// each takes from it, as in VS Code remote-ssh 0.128.0 (HostInfo.parse), Cursor remote-ssh 1.1.19
+// (parseAuthorityNew) and Kiro open-remote-ssh 0.6.2 (parseEncoded). A host that does not decode is taken as a name.
+type Entry = { hostName?: unknown } | null;
+const READERS: [string, (entry: Entry, host: string) => unknown][] = [
+  ['VS Code', (entry, host) => (entry && entry.hostName ? entry.hostName : host)],
+  ['Cursor', (entry, host) => (!entry || typeof entry !== 'object' || Array.isArray(entry) ? host : entry.hostName)],
+  ['Kiro', (entry, host) => (entry === null ? host : entry.hostName)],
+];
+function readByEach(host: string): unknown[] {
+  let entry: Entry;
+  try {
+    entry = JSON.parse(Buffer.from(host, 'hex').toString());
+  } catch {
+    return READERS.map(() => host);
+  }
+  return READERS.map(([, hostNameOf]) => hostNameOf(entry, host));
+}
+
+describe("the host in an editor's link", () => {
+  const aliasOf = (name: string) => `${name}.team-b.eks-demo.jk8s`;
+  const hostOf = (link: string) => link.slice(link.indexOf('ssh-remote+') + 'ssh-remote+'.length, link.lastIndexOf('/home/jovyan?windowId=_blank'));
+  const encoded = (entry: object) => Buffer.from(JSON.stringify(entry)).toString('hex');
+  const readings = (host: string) => readByEach(host).map((read, index) => `${READERS[index][0]}: ${String(read)}`);
+  const allRead = (alias: string) => READERS.map(([editor]) => `${editor}: ${alias}`);
+
+  // After the first, each name starts with hex digits that decode to no JSON, the last behind a byte order mark.
+  test.each(['ml-training', 'data-science', 'e2e-vscode-1', '2024-forecast', '3090-run', 'efbbbf31-x'])(
+    'a workspace named %s keeps its alias as the host, which every editor reads as that name',
+    (name) => {
+      const host = hostOf(editorRemoteLink('vscode', aliasOf(name)));
+      expect(host).toBe(aliasOf(name));
+      expect(readings(host)).toEqual(allRead(aliasOf(name)));
+    },
+  );
+
+  test.each([
+    ['30-day-forecast', '30-day-forecast'],
+    ['365-days', '365-days'],
+    ['31', '31'],
+    ['32bit-build', '32bit-build'],
+    ['2031-plan', '2031-plan'],
+    ["the hex of another host's entry", encoded({ hostName: 'x.io' })],
+    ['the hex of an entry with ssh arguments', encoded({ hostName: 'x.io', sshArgs: ['-oProxyCommand=id'] })],
+  ])('a workspace named %s, which the editors would read as an encoded host, gets its alias in the encoded form', (_label, name) => {
+    const host = hostOf(editorRemoteLink('vscode', aliasOf(name)));
+    expect(host).toBe(encoded({ hostName: aliasOf(name) }));
+    expect(readings(host)).toEqual(allRead(aliasOf(name)));
+  });
+
+  // The rule decodes the alias itself, where the extensions call Buffer.from(host, 'hex'). The sweep holds the two
+  // together on every name that starts with one or two bytes of hex digits, in either case, or one byte and a digit.
+  test('every editor reads the alias from the link, whichever hex digits the workspace name starts with', () => {
+    const pairs = Array.from({ length: 256 }, (_, byte) => byte.toString(16).padStart(2, '0'));
+    const prefixes = [...pairs, ...pairs.map((pair) => `${pair}7`), ...pairs.flatMap((first) => pairs.map((second) => `${first}${second}`))];
+    const misread = prefixes
+      .flatMap((prefix) => (/[a-f]/.test(prefix) ? [prefix, prefix.toUpperCase()] : [prefix]))
+      .map((prefix) => aliasOf(`${prefix}-x`))
+      .filter((alias) => readByEach(hostOf(editorRemoteLink('vscode', alias))).some((read) => read !== alias));
+    expect(misread.slice(0, 5)).toEqual([]);
+  });
+});
+
 describe('editorOrder', () => {
   test.each([
     ['no editor clicked', ['vscode', 'cursor', 'kiro'], undefined],
