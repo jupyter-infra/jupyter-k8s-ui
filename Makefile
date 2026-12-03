@@ -117,8 +117,10 @@ refresh-token: ## Fetch a fresh OIDC token and set up .env for local development
 	fi; \
 	echo "Fetching OIDC token (browser may open for auth)..."; \
 	: "If this hangs, clear stale oidc-login cache locks: rm -f ~/.kube/cache/oidc-login/*.lock"; \
+	: "Capture stdout only (the ExecCredential JSON); stderr stays on the terminal, so the"; \
+	: "open-this-URL prompt shows when no browser can be launched and errors print as they happen."; \
 	TMPFILE=$$(mktemp); \
-	if ! kubectl oidc-login get-token $$OIDC_ARGS > "$$TMPFILE" 2>&1; then \
+	if ! kubectl oidc-login get-token $$OIDC_ARGS > "$$TMPFILE"; then \
 		echo ""; \
 		echo "ERROR: OIDC token fetch failed. Common causes:"; \
 		echo ""; \
@@ -130,7 +132,6 @@ refresh-token: ## Fetch a fresh OIDC token and set up .env for local development
 		echo ""; \
 		echo "  3. Network issue - ensure you can reach the OIDC issuer URL."; \
 		echo ""; \
-		cat "$$TMPFILE"; \
 		rm -f "$$TMPFILE"; \
 		exit 1; \
 	fi; \
