@@ -422,7 +422,7 @@ _e2e-start-server:
 	fi
 	@# The server reads its cluster from the kubeconfig's current context, so pin it to the
 	@# e2e cluster: otherwise it follows whatever context kubectl was last switched to.
-	@kubectl config view --raw --minify --flatten --context kind-$(E2E_KIND_CLUSTER) > $(E2E_KUBECONFIG)
+	@umask 077; kubectl config view --raw --minify --flatten --context kind-$(E2E_KIND_CLUSTER) > $(E2E_KUBECONFIG)
 	@E2E_TOKEN=$$(kubectl --context kind-$(E2E_KIND_CLUSTER) create token e2e-test -n default --duration=30m) && \
 		KUBECONFIG=$(E2E_KUBECONFIG) \
 		NODE_ENV=development \
