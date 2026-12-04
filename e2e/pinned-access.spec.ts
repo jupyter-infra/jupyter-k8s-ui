@@ -92,7 +92,7 @@ test.describe('Templates that pin the access type', () => {
     await expect(page.getByText('The Public Only template creates public workspaces.', { exact: true })).toBeVisible();
 
     // Hovering the lock icon or the locked toggle explains the lock.
-    const lockedTip = 'This template locks access. Use the YAML editor to change this setting.';
+    const lockedTip = 'This template sets who can access the workspace.';
     const lockedTargets = page.getByLabel(lockedTip, { exact: true });
     // Only the lock's tooltip: the card just clicked shows its description tooltip while hovered.
     const lockTooltip = page.getByRole('tooltip').filter({ hasText: lockedTip });

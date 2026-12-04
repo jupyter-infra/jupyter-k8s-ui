@@ -73,9 +73,12 @@ export const strings = {
     templateNoTemplateDescription: 'Bare workspace: choose the image and resources within static bounds.',
     templateSharedDenied: "Some shared templates couldn't be loaded. You may be missing access to the shared namespace.",
     templateLoadError: "Couldn't load templates; continuing with static bounds.",
-    templateLockedTooltipEdit: 'This workspace references a template. Use YAML editor to change this setting.',
+    // Lock tooltips state what sets a value and give no instructions: whether the user can change
+    // it (another template, no template) depends on what the cluster allows, which the form can't know.
+    // The template lock on edit is the exception: the YAML editor can change templateRef.
+    templateLockedTooltipEdit: 'This workspace references a template. Use the YAML editor to change this setting.',
     templateLockedTooltipCreate: 'Your environment enforces a template.',
-    imageLockedTooltip: 'The template locks the application image. Use the YAML editor to change this setting.',
+    imageLockedTooltip: 'This template sets the application image.',
     nameLockedTooltip: 'The workspace name is its primary identifier and cannot be changed after creation.',
     storageLockedTooltip: 'Storage size can only be set at the time of creation.',
     templateCustomUnresolved: (name: string) => `Custom: ${name}`,
@@ -125,7 +128,7 @@ export const strings = {
     accessPinnedHint: (template: string, accessType: 'Public' | 'OwnerOnly') =>
       `The ${template} template creates ${accessType === 'OwnerOnly' ? 'private' : 'public'} workspaces.`,
     // Hover text on the locked toggle and its lock icon.
-    accessLockedTooltip: 'This template locks access. Use the YAML editor to change this setting.',
+    accessLockedTooltip: 'This template sets who can access the workspace.',
     // Template card line when the template pins accessType.
     templatePinnedAccess: (accessType: 'Public' | 'OwnerOnly') => (accessType === 'OwnerOnly' ? 'Private workspaces' : 'Public workspaces'),
 
