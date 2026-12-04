@@ -180,6 +180,10 @@ validation layer.
   monaco-yaml's language worker ("Missing method: doValidation"). Don't bump to 0.55+
   until monaco-yaml supports it.
 
+## Logos
+
+Refer to [`src/assets/logos/AGENTS.md`](src/assets/logos/AGENTS.md)
+
 ## Testing
 
 ### Commands
