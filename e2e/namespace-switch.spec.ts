@@ -2,7 +2,7 @@ import { test, expect, type Page } from '@playwright/test';
 import { execFileSync } from 'node:child_process';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { expectOnPath } from './test-utils';
+import { expectOnPath, KUBE_CONTEXT } from './test-utils';
 
 // Namespace switcher E2E. The E2E server runs with WORKSPACE_NAMESPACES=default,e2e-team-b
 // and SHARED_TEMPLATE_NAMESPACE=e2e-shared; the e2e-test SA has workspace RBAC in both
@@ -26,7 +26,7 @@ import { expectOnPath } from './test-utils';
 const RUN_ID = `e2e-${Date.now()}`;
 const WS_NAME = `${RUN_ID}-ns-ws`;
 const DEEPLINK_WS_NAME = `${RUN_ID}-deeplink`;
-const CONTEXT = `kind-${process.env.E2E_KIND_CLUSTER || 'jupyter-k8s-dev'}`;
+const CONTEXT = KUBE_CONTEXT;
 const SHARED_TEMPLATE_FIXTURE = join(dirname(fileURLToPath(import.meta.url)), 'fixtures', 'optional', 'shared-template.yaml');
 const SECOND_NAMESPACE_FIXTURE = join(dirname(fileURLToPath(import.meta.url)), 'fixtures', 'e2e-second-namespace.yaml');
 

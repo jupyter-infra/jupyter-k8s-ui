@@ -13,7 +13,16 @@ import { TemplateGuidancePanel } from './TemplateGuidancePanel';
 import { ValidationStatus } from './ValidationStatus';
 import type { AdvancedWorkspacePayload, WorkspaceSpec, DiscoveredTemplate } from '../../../types';
 import { strings } from '../../../constants';
-import { sanitizeK8sName, specToYaml, yamlToSpec, buildCreateScaffold, getWorkspaceOwner, getWorkspaceStatus, isOwner } from '../../../utils';
+import {
+  sanitizeK8sName,
+  specToYaml,
+  yamlToSpec,
+  buildCreateScaffold,
+  getWorkspaceOwner,
+  getWorkspaceStatus,
+  isOwner,
+  sharingTypeViolations,
+} from '../../../utils';
 
 // Lazy-load the Monaco editor: it (plus its language workers) is a large dependency
 // only needed here, so keep it out of the main bundle.
@@ -261,6 +270,16 @@ export function WorkspaceSpecEditor({
     return ws.advancedImageNotAllowed(resolvedTemplate.metadata.name);
   }, [resolvedTemplate, parsed.spec?.image, ws]);
 
+  // Advisory, non-blocking hint: the YAML sets a sharing type the template pins to another
+  // value. Unset is fine (the operator's defaulter fills it from the template).
+  const sharingWarnings = useMemo(
+    () =>
+      resolvedTemplate
+        ? sharingTypeViolations(parsed.spec, resolvedTemplate).map((v) => ws.advancedSharingTypePinned(resolvedTemplate.metadata.name, v.field, v.pinned))
+        : [],
+    [resolvedTemplate, parsed.spec, ws],
+  );
+
   // Edit-only caution: switching the template on an EXISTING workspace can request changes
   // K8s can't satisfy (e.g. a PVC can never shrink; growth depends on the StorageClass).
   // We don't restrict the switch (advanced mode mirrors kubectl), just surface it,
@@ -470,6 +489,11 @@ export function WorkspaceSpecEditor({
             <YamlEditor value={yamlText} onChange={handleYamlChange} schema={schema} onMarkers={setMarkers} />
           </Suspense>
           {imageWarning && <Alert severity="warning">{imageWarning}</Alert>}
+          {sharingWarnings.map((w) => (
+            <Alert key={w} severity="warning">
+              {w}
+            </Alert>
+          ))}
           <ValidationStatus syntaxError={syntaxError} schemaHasErrors={schemaHasErrors} dryRun={dryRun} />
         </Stack>
       </Paper>

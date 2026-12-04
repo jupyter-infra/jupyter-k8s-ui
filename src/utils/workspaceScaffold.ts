@@ -9,6 +9,7 @@
 // dedicated controls above the editor (dropdown / text field), not the YAML buffer.
 
 import type { DiscoveredTemplate } from '../types';
+import { templateSharingTypes } from './templateBounds';
 
 // Render a small value as single-line (flow-style) YAML for embedding in a commented
 // line. JSON is valid YAML flow syntax and stays on one line, which is exactly what we
@@ -31,8 +32,12 @@ export function buildCreateScaffold(template: DiscoveredTemplate | null, docsUrl
   const image = spec?.defaultImage ?? 'registry/image:tag';
   const env = spec?.baseEnv && spec.baseEnv.length > 0 ? inline(spec.baseEnv) : '[]';
   const resources = spec?.defaultResources ? inline(spec.defaultResources) : '{}';
-  const accessType = spec?.defaultAccessType ?? 'Public';
-  const ownershipType = spec?.defaultOwnershipType ?? 'Public';
+  // The operator's effective sharing types; a pinned one is marked so the user knows
+  // any other value is rejected.
+  const sharing = spec ? templateSharingTypes(spec) : null;
+  const pinNote = (pinned: boolean | undefined) => (pinned ? '  # fixed by the template' : '');
+  const accessType = `${sharing?.access.value ?? 'Public'}${pinNote(sharing?.access.pinned)}`;
+  const ownershipType = `${sharing?.ownership.value ?? 'Public'}${pinNote(sharing?.ownership.pinned)}`;
   const storageSize = spec?.primaryStorage?.defaultSize ?? '10Gi';
   // The CRD requires `detection` whenever `idleShutdown` is present, so the example must
   // carry it. Fold in the template's own defaultIdleShutdown (detection included) when set;

@@ -72,6 +72,15 @@
   word-break: break-all;
 }
 
+/* Whether the template's workspaces are private or public, when it pins accessType. */
+.access {
+  margin-top: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.4;
+  color: var(--color-text-secondary);
+}
+
 .checkIcon {
   position: absolute;
   top: 16px;

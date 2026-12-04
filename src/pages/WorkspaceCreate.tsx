@@ -162,7 +162,8 @@ export function WorkspaceCreate() {
       displayName: displayName || name,
       ...(resources && { resources }),
       storage: { size: `${values.storage}Gi` },
-      accessType: values.accessType,
+      // A template pin wins over the toggle (locked anyway): the operator rejects any other value.
+      accessType: controls.accessPinnedBy ? controls.accessType : values.accessType,
       ownershipType: controls.ownershipType, // not derived from accessType
     };
 

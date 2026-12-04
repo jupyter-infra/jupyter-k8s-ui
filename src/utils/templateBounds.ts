@@ -8,6 +8,8 @@
 // Design decisions this encodes:
 //   — access toggle drives accessType only; ownershipType defaults to the template's
 //     defaultOwnershipType, else OwnerOnly. Never derives from AccessType.
+//   — a template that pins a sharing type (allowCustom{Access,Ownership}Type: false) fixes
+//     it to the value the operator holds it to; the access toggle is then locked.
 //   — image select preselects defaultImage, no prepend.
 //   - the ratio request floor uses templateBounds.<res>.min ONLY when the template
 //     declares that bound; otherwise MIN_<RES>_REQUEST alone. Static bounds == no
@@ -76,6 +78,9 @@ export interface ResolvedTemplateControls {
   image: ImageControl;
   idle: IdleControls;
   accessType: AccessType; // seed for the Public/Private toggle
+  // Set when the template pins accessType: the template's display label, for the hint
+  // beside the locked toggle. The form must then submit `accessType` as is.
+  accessPinnedBy?: string;
   ownershipType: OwnershipType; // fixed default: not driven by the toggle
   requestsPolicy: { cpu: RequestSource; memory: RequestSource };
   // Preserved templateRef for the unresolvable-ref create path: controls fall back to
@@ -207,6 +212,8 @@ export function resolveTemplateControls(template: WorkspaceTemplate | null, pres
     parseMemoryGi(defaultLimits?.memory, NaN) === memory.max &&
     accelerators.every((a) => parseResourceValue(defaultLimits?.[a.key], 0) === a.axis.max);
 
+  const pinnedAccess = pinnedAccessType(spec);
+
   return {
     hasTemplate: true,
     cpu,
@@ -216,8 +223,9 @@ export function resolveTemplateControls(template: WorkspaceTemplate | null, pres
     defaultsMatchPinnedAxes,
     image: resolveImage(template),
     idle: resolveIdle(template),
-    accessType: normalizeAccess(spec.defaultAccessType) ?? 'Public',
-    ownershipType: normalizeOwnership(spec.defaultOwnershipType) ?? 'OwnerOnly',
+    accessType: pinnedAccess ?? normalizeAccess(spec.defaultAccessType) ?? 'Public',
+    ...(pinnedAccess && { accessPinnedBy: spec.displayName ?? template.metadata.name }),
+    ownershipType: pinnedOwnershipType(spec) ?? normalizeOwnership(spec.defaultOwnershipType) ?? 'OwnerOnly',
     requestsPolicy: { cpu: cpuPolicy, memory: memPolicy },
     templateRef: { name: template.metadata.name, namespace: template.metadata.namespace },
   };
@@ -301,6 +309,50 @@ function resolveIdle(template: WorkspaceTemplate): IdleControls {
   };
 }
 
+// A template's sharing types as the operator applies them (pinned_fields_validator.go):
+// an unset defaultOwnershipType means Public, an unset defaultAccessType means the
+// ownership type. `pinned` when allowCustom{Access,Ownership}Type is false — the operator
+// then rejects any other value.
+export interface TemplateSharingTypes {
+  access: { value: AccessType; pinned: boolean };
+  ownership: { value: OwnershipType; pinned: boolean };
+}
+
+export function templateSharingTypes(spec: WorkspaceTemplate['spec']): TemplateSharingTypes {
+  const ownership = normalizeOwnership(spec.defaultOwnershipType) ?? 'Public';
+  return {
+    access: { value: normalizeAccess(spec.defaultAccessType) ?? ownership, pinned: spec.allowCustomAccessType === false },
+    ownership: { value: ownership, pinned: spec.allowCustomOwnershipType === false },
+  };
+}
+
+// The value a template pins a workspace's sharing types to, or null when it leaves them free.
+function pinnedOwnershipType(spec: WorkspaceTemplate['spec']): OwnershipType | null {
+  const { ownership } = templateSharingTypes(spec);
+  return ownership.pinned ? ownership.value : null;
+}
+
+export function pinnedAccessType(spec: WorkspaceTemplate['spec']): AccessType | null {
+  const { access } = templateSharingTypes(spec);
+  return access.pinned ? access.value : null;
+}
+
+// The sharing fields an advanced-editor spec sets to a value its template pins to another
+// one. Advisory only (the dry-run is authoritative). A field the spec leaves unset is fine:
+// the operator's defaulter fills it from the template.
+export function sharingTypeViolations(
+  spec: { accessType?: unknown; ownershipType?: unknown } | null | undefined,
+  template: WorkspaceTemplate | null,
+): Array<{ field: 'accessType' | 'ownershipType'; pinned: AccessType }> {
+  if (!spec || !template) return [];
+  const { access, ownership } = templateSharingTypes(template.spec);
+  const out: Array<{ field: 'accessType' | 'ownershipType'; pinned: AccessType }> = [];
+  if (access.pinned && spec.accessType !== undefined && spec.accessType !== access.value) out.push({ field: 'accessType', pinned: access.value });
+  if (ownership.pinned && spec.ownershipType !== undefined && spec.ownershipType !== ownership.value)
+    out.push({ field: 'ownershipType', pinned: ownership.value });
+  return out;
+}
+
 function normalizeAccess(value: string | undefined): AccessType | null {
   return value === 'Public' || value === 'OwnerOnly' ? value : null;
 }
@@ -313,7 +365,7 @@ function normalizeOwnership(value: string | undefined): OwnershipType | null {
 
 // A single value that was adjusted to fit the current template, for the disclosure banner.
 export interface ConformAdjustment {
-  field: 'cpu' | 'memory' | 'storage' | 'image' | 'idleTimeout' | 'idleEnabled' | 'accelerator';
+  field: 'cpu' | 'memory' | 'storage' | 'image' | 'idleTimeout' | 'idleEnabled' | 'accelerator' | 'accessType';
   // Set only for field === 'accelerator': the extended-resource key that was clamped.
   key?: string;
   from: string;

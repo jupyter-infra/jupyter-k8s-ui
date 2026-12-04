@@ -6,7 +6,7 @@
 // + submit logic — this component is deliberately dumb.
 //
 // Decisions embedded here:
-// - one toggle drives accessType only
+// - one toggle drives accessType only; locked when the template pins accessType
 // - storage read-only on edit
 // - idle three states:
 //   - Unavailable → no controls
@@ -60,6 +60,23 @@ interface WorkspaceResourceFormProps {
 
 export function WorkspaceResourceForm({ controls, values, onChange, storageReadOnly = false, imageError }: WorkspaceResourceFormProps) {
   const { workspace: ws, common } = strings;
+  const accessLocked = Boolean(controls.accessPinnedBy);
+
+  const accessToggle = (
+    <ToggleButtonGroup
+      value={values.accessType}
+      exclusive
+      onChange={(_, v) => {
+        if (v) onChange('accessType', v);
+      }}
+      disabled={accessLocked}
+      aria-label={ws.accessQuestion}
+      size="small"
+    >
+      <ToggleButton value="Public">{common.public}</ToggleButton>
+      <ToggleButton value="OwnerOnly">{common.private}</ToggleButton>
+    </ToggleButtonGroup>
+  );
 
   return (
     <Stack spacing={3}>
@@ -212,18 +229,29 @@ export function WorkspaceResourceForm({ controls, values, onChange, storageReadO
           <Typography variant="subtitle2">{ws.sectionSettings}</Typography>
 
           <Stack direction="row" alignItems="center" justifyContent="space-between">
-            <Typography variant="body2">{ws.accessQuestion}</Typography>
-            <ToggleButtonGroup
-              value={values.accessType}
-              exclusive
-              onChange={(_, v) => {
-                if (v) onChange('accessType', v);
-              }}
-              size="small"
-            >
-              <ToggleButton value="Public">{common.public}</ToggleButton>
-              <ToggleButton value="OwnerOnly">{common.private}</ToggleButton>
-            </ToggleButtonGroup>
+            <Stack>
+              <Stack direction="row" alignItems="center" spacing={0.5}>
+                <Typography variant="body2">{ws.accessQuestion}</Typography>
+                {accessLocked && (
+                  <Tooltip title={ws.accessLockedTooltip}>
+                    <LockOutlined color="disabled" fontSize="small" data-testid="access-locked-icon" />
+                  </Tooltip>
+                )}
+              </Stack>
+              {controls.accessPinnedBy && (
+                <Typography variant="caption" color="text.secondary">
+                  {ws.accessPinnedHint(controls.accessPinnedBy, controls.accessType)}
+                </Typography>
+              )}
+            </Stack>
+            {/* A disabled button swallows hover, so the locked toggle's tooltip anchors to a span. */}
+            {accessLocked ? (
+              <Tooltip title={ws.accessLockedTooltip}>
+                <span data-testid="access-locked-toggle">{accessToggle}</span>
+              </Tooltip>
+            ) : (
+              accessToggle
+            )}
           </Stack>
 
           {controls.idle.available && (

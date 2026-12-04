@@ -146,6 +146,7 @@ validation layer.
   - if there is only one template, flagged as default, auto select it
   - if there are several templates available, expose them as cards for the user to select.
   - if there exists a default template, pre-select it and hide the no-template card (respecting the ws namespace default template, shared-namespace precedence)
+  - if the template pins accessType (`allowCustomAccessType: false`), lock the access toggle to the operator's effective default, label the card Private/Public, and on edit conform a stored value that differs
 - **Advanced YAML editor** — a Monaco + monaco-yaml editor over the `Workspace` CR
   `spec` (shared `WorkspaceSpecEditor` component). `name`, `displayName`,
   and `templateRef` are structured controls above the buffer, not in the YAML. Four

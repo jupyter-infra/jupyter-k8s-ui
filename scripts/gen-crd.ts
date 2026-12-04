@@ -3,7 +3,7 @@
 //
 // Reads the installed CRDs from whatever cluster your current kubeconfig context
 // points at (i.e. wherever `kubectl` is aimed), normalizes each one's spec sub-schema,
-// and writes it to server/schema/vendored/*.json. These vendored files are the
+// sorts its keys, and writes it to server/schema/vendored/*.json. These vendored files are the
 // editor's fallback schema; at runtime the server prefers a live read and only falls
 // back to these when the cluster is unreachable (see server/schema/store.ts).
 //
@@ -54,6 +54,24 @@ export function extractOpenAPISchema(doc: CrdDocument, preferredVersion = 'v1alp
   return schema;
 }
 
+/**
+ * Return a copy of `node` with every object's keys in alphabetical order; arrays keep
+ * their order (`enum`, `required` and `type` unions carry meaning in it). A cluster
+ * returns schema keys in Go struct order and the operator's CRD YAML files list them
+ * alphabetically, so without this the key order of the vendored files would follow the
+ * source, and a refresh from the other source would reorder every node and hide the
+ * real changes in the diff.
+ */
+export function sortKeysDeep(node: JsonSchema): JsonSchema {
+  if (Array.isArray(node)) return node.map(sortKeysDeep);
+  if (typeof node !== 'object' || node === null) return node;
+  return Object.fromEntries(
+    Object.keys(node)
+      .sort()
+      .map((key) => [key, sortKeysDeep(node[key])]),
+  );
+}
+
 async function main(): Promise<void> {
   // Use the current kubeconfig context — whatever `kubectl` points at.
   const kc = new KubeConfig();
@@ -76,7 +94,7 @@ async function main(): Promise<void> {
     }
 
     const openAPISchema = extractOpenAPISchema(doc);
-    const specSchema = extractSpecSchema(openAPISchema);
+    const specSchema = sortKeysDeep(extractSpecSchema(openAPISchema));
 
     const outPath = join(OUT_DIR, `${key}.json`);
     writeFileSync(outPath, JSON.stringify(specSchema, null, 2) + '\n');

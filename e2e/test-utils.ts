@@ -3,9 +3,11 @@ import { expect, type Locator, type Page } from '@playwright/test';
 
 // The e2e Kind cluster, addressed through its kubectl context, so a spec can never target
 // another context by accident.
-export const KIND_CLUSTER = process.env.E2E_KIND_CLUSTER || 'jupyter-k8s-dev';
+// The default matches E2E_KIND_CLUSTER in the Makefile.
+export const KIND_CLUSTER = process.env.E2E_KIND_CLUSTER || 'jupyter-k8s-ui-e2e';
 export const KIND_NODE = `${KIND_CLUSTER}-control-plane`;
-export const KUBECTL = `kubectl --context kind-${KIND_CLUSTER}`;
+export const KUBE_CONTEXT = `kind-${KIND_CLUSTER}`;
+export const KUBECTL = `kubectl --context ${KUBE_CONTEXT}`;
 
 export function kubectlGet(resource: string, jsonpath: string): string {
   return execSync(`${KUBECTL} get ${resource} -o jsonpath='${jsonpath}'`, { stdio: 'pipe' }).toString();
@@ -112,4 +114,94 @@ export async function waitForCardGone(page: Page, card: Locator) {
 
 export async function waitForCardStatusByName(page: Page, name: string, text: string) {
   await waitForCardStatus(page, cardByName(page, name), text);
+}
+
+// --- Advanced (Monaco YAML) editor ---
+
+/**
+ * Replace the Monaco editor's contents. Monaco owns the DOM, so `fill()` won't work; this
+ * goes through Monaco's model API, then waits briefly for the language worker to catch up.
+ */
+export async function setEditorYaml(page: Page, yaml: string) {
+  // Set the buffer via Monaco's own model API rather than simulated keystrokes:
+  // focus()+Ctrl+A+type proved unreliable headless (the select-all didn't catch, so
+  // the original scaffold got submitted unchanged). Driving the model is deterministic.
+  // Wait for window.monaco + a model to exist first (set on editor mount, may lag the
+  // textarea being attached), then setValue — which fires onDidChangeModelContent so
+  // React's onChange runs.
+  await page.waitForFunction(
+    () => {
+      const w = window as unknown as { monaco?: { editor: { getModels(): unknown[] } } };
+      return (w.monaco?.editor.getModels().length ?? 0) > 0;
+    },
+    undefined,
+    { timeout: 10_000 },
+  );
+  await page.evaluate((text) => {
+    const w = window as unknown as { monaco?: { editor: { getModels(): Array<{ setValue(v: string): void }> } } };
+    w.monaco!.editor.getModels()[0].setValue(text);
+  }, yaml);
+  await page.waitForTimeout(500);
+}
+
+/** Read the editor buffer via Monaco's model API (the reliable full-content source). */
+export async function getEditorYaml(page: Page): Promise<string> {
+  return page.evaluate(() => {
+    const w = window as unknown as { monaco?: { editor: { getModels(): Array<{ getValue(): string }> } } };
+    return w.monaco?.editor.getModels()[0]?.getValue() ?? '';
+  });
+}
+
+/**
+ * Wait for the Monaco editor to be mounted and interactive. We key off the editor's
+ * hidden <textarea> being ATTACHED (not "visible" — Monaco's `.view-lines` is
+ * `aria-hidden` with zero measured size until content paints, so a visibility wait
+ * flakes). The textarea is the real input target the other helpers focus.
+ */
+export async function waitForEditor(page: Page) {
+  // The edit route (`/workspace/:name/edit`) now DEFAULTS to the simple slider editor;
+  // the Monaco editor is reached via the Advanced box's "YAML editor" button. If Monaco
+  // isn't already mounted (create path, where openAdvancedCreate flipped the toggle), wait
+  // for that button to appear and click it. Racing the button against the textarea handles
+  // both entry points without a fixed sleep.
+  const textarea = page.locator('.monaco-editor textarea').first();
+  const yamlBtn = page.getByRole('button', { name: /^yaml editor$/i });
+  const appeared = await Promise.race([
+    textarea
+      .waitFor({ state: 'attached', timeout: 20_000 })
+      .then(() => 'editor')
+      .catch(() => null),
+    yamlBtn
+      .waitFor({ state: 'visible', timeout: 20_000 })
+      .then(() => 'button')
+      .catch(() => null),
+  ]);
+  if (appeared === 'button') {
+    await yamlBtn.click();
+  }
+  await textarea.waitFor({ state: 'attached', timeout: 20_000 });
+}
+
+/**
+ * Open the advanced create editor. There is no `/create-advanced` route anymore — the
+ * YAML editor is an inline toggle on the `/create` page (the simple form and the editor
+ * share the Name/Display name fields above them). Navigate to /create and flip the toggle.
+ */
+export async function openAdvancedCreate(page: Page) {
+  await page.goto('/create');
+  await page.getByRole('button', { name: /^yaml editor$/i }).click();
+  await waitForEditor(page);
+}
+
+/**
+ * Ensure the template dropdown holds `name`. On `/create` the flagged-default template is
+ * auto-selected in the simple form and carries into the YAML editor, so the
+ * combobox may already hold it — selecting from the option list would then find nothing.
+ * Only pick from the list when the value isn't already set.
+ */
+export async function ensureTemplateSelected(page: Page, name: string) {
+  const combobox = page.getByRole('combobox', { name: /template/i });
+  if ((await combobox.inputValue()) === name) return;
+  await combobox.fill(name);
+  await page.getByRole('option', { name }).click();
 }

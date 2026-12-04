@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
-import { expectOnPath } from './test-utils';
+import { expectOnPath, KUBE_CONTEXT } from './test-utils';
 import { execFileSync } from 'node:child_process';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -25,7 +25,7 @@ import { fileURLToPath } from 'node:url';
 // Requires the E2E server in sa-list mode with a small cap + short poll (set in the
 // Makefile _e2e-start-server target): NAMESPACE_CANDIDATE_CAP=5, POLL_INTERVAL_SECS=5.
 
-const CONTEXT = `kind-${process.env.E2E_KIND_CLUSTER || 'jupyter-k8s-dev'}`;
+const CONTEXT = KUBE_CONTEXT;
 const CLEANUP_LABEL = 'e2e-many-test=true';
 const CHART_DIR = join(dirname(fileURLToPath(import.meta.url)), 'fixtures', 'many-ns');
 const LABELED_COUNT = 25;
