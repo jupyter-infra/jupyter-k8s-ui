@@ -1,5 +1,7 @@
 import { describe, test, expect, beforeEach } from 'bun:test';
 import { render, screen, cleanup } from '@testing-library/react';
+import jupyterFile from '../../assets/logos/jupyter.svg';
+import codeEditorFile from '../../assets/logos/code-editor.svg';
 import { getAppTypeLogo } from './appTypeLogo';
 
 // getAppTypeLogo is a lookup table with a non-obvious key transform (normalize: lowercase,
@@ -29,17 +31,12 @@ describe('getAppTypeLogo', () => {
     expect(hasBrandedLogo(appType)).toBe(false);
   });
 
-  // The VS Code file carries element ids, so a copy refers to the one definition instead of repeating them.
-  test('the vscode logo is a reference to its shared definition at the size asked for, under the same test id', () => {
-    render(<div>{getAppTypeLogo('vscode', 36)}</div>);
-    const logo = screen.getByTestId('app-type-logo-svg');
-    const use = logo.firstElementChild!;
-    const drawn = [logo.getAttribute('width'), logo.getAttribute('height'), use.tagName.toLowerCase(), use.getAttribute('href'), use.getAttribute('width')];
-    expect(drawn).toEqual(['36', '36', 'use', '#logo-vscode', '36']);
-  });
-
-  test('the Jupyter logo stays inline, where it takes its color from the page', () => {
-    render(<div>{getAppTypeLogo('jupyterlab')}</div>);
-    expect(screen.getByTestId('app-type-logo-svg').querySelectorAll('use').length).toBe(0);
+  // Every card draws its own copy of these files in the card's color, so an element id in one would repeat per card.
+  test.each([
+    ['Jupyter', jupyterFile],
+    ['code editor', codeEditorFile],
+  ])('the %s logo file takes its color from the page and carries no element ids', async (_name, file) => {
+    const text = await Bun.file(file).text();
+    expect([/\sfill="currentColor"/.test(text), /\sid="/.test(text)]).toEqual([true, false]);
   });
 });

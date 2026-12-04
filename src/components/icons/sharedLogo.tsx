@@ -10,9 +10,9 @@ export const sharedLogoId = (logo: SharedLogo): string => ids[logo];
 // One copy of such a logo: a reference to its one definition, so the ids inside the file appear once in the page however
 // many copies it shows. An image of the file would keep them apart too, but WebKit draws a mask or a filter inside an
 // image at half the resolution on a high-density screen.
-export function sharedLogo(logo: SharedLogo, size: number, testId?: string): ReactNode {
+export function sharedLogo(logo: SharedLogo, size: number): ReactNode {
   return (
-    <svg width={size} height={size} aria-hidden="true" focusable="false" data-testid={testId}>
+    <svg width={size} height={size} aria-hidden="true" focusable="false">
       <use href={`#${ids[logo]}`} width={size} height={size} />
     </svg>
   );
