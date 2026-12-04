@@ -1,6 +1,7 @@
 import { Paper, Stack, Typography, Chip, Box, Divider } from '@mui/material';
 import type { DiscoveredTemplate } from '../../../types';
 import { strings, ACCELERATOR_LABELS } from '../../../constants';
+import { templateSharingTypes } from '../../../utils';
 
 export interface TemplateGuidancePanelProps {
   template: DiscoveredTemplate | null;
@@ -43,7 +44,7 @@ function pairGrid(pairs: Array<{ label: string; value: string }>) {
 /**
  * Read-only reference for the selected template, rendered as a strip above the editor:
  * a header (display name + source-namespace pill, then description) over a labeled
- * "Bounds" grid (Images / Resources / Storage / Idle shutdown). Purely informational —
+ * "Bounds" grid (Images / Resources / Storage / Idle shutdown / Sharing). Purely informational —
  * it never gates anything; the server dry-run is the authoritative check.
  */
 export function TemplateGuidancePanel({ template }: TemplateGuidancePanelProps) {
@@ -102,6 +103,14 @@ export function TemplateGuidancePanel({ template }: TemplateGuidancePanelProps) 
     if (value) resourcePairs.push({ label: ACCELERATOR_LABELS[key] ?? key, value });
   }
 
+  // Sharing: the access and ownership types the operator gives a workspace that leaves
+  // them unset, and whether the template fixes them (allowCustom*Type: false).
+  const sharing = templateSharingTypes(spec);
+  const sharingPairs = [
+    { label: ws.guidanceAccessType, value: ws.guidanceSharingValue(sharing.access.value, sharing.access.pinned) },
+    { label: ws.guidanceOwnershipType, value: ws.guidanceSharingValue(sharing.ownership.value, sharing.ownership.pinned) },
+  ];
+
   return (
     <Paper variant="outlined">
       <Stack spacing={1} padding={2}>
@@ -138,6 +147,7 @@ export function TemplateGuidancePanel({ template }: TemplateGuidancePanelProps) 
           {resourcePairs.length > 0 && boundsRow(ws.guidanceResources, pairGrid(resourcePairs))}
           {storageRange && boundsRow(ws.guidanceStorage, pairGrid([{ label: ws.guidanceStorageSize, value: storageRange }]))}
           {idleNode && boundsRow(ws.guidanceIdleShutdown, idleNode)}
+          {boundsRow(ws.guidanceSharing, pairGrid(sharingPairs))}
         </Box>
       </Stack>
     </Paper>

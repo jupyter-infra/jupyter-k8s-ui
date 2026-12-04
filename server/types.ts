@@ -82,6 +82,10 @@ export interface K8sWorkspaceTemplate {
     allowCustomImages?: boolean;
     defaultAccessType?: string;
     defaultOwnershipType?: string;
+    // false pins a workspace's accessType / ownershipType to the default above (the
+    // operator rejects any other value); absent or true leaves it free.
+    allowCustomAccessType?: boolean;
+    allowCustomOwnershipType?: boolean;
     // Keyed by Kubernetes resource name; extended-resource keys (nvidia.com/gpu, MIG
     // profiles, any vendor.domain/resource) are first-class alongside cpu/memory.
     resourceBounds?: {

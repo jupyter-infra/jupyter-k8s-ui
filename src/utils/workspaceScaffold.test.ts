@@ -72,6 +72,14 @@ describe('buildCreateScaffold', () => {
     expect(scaffold).toContain('# env: [{"name":"TEAM","value":"ml"}]');
   });
 
+  test('marks a pinned sharing type, and the uncommented line still parses to the pinned value', () => {
+    const scaffold = buildCreateScaffold(template({ defaultAccessType: 'OwnerOnly', allowCustomAccessType: false }), DOCS);
+    const accessLine = scaffold.split('\n').find((l) => l.startsWith('# accessType:'))!;
+    expect(accessLine).toContain('fixed by the template');
+    expect(scaffold).toMatch(/^# ownershipType: Public$/m); // not pinned: no note
+    expect(yamlToSpec(accessLine.slice(2)).spec).toEqual({ accessType: 'OwnerOnly' });
+  });
+
   test('never scaffolds templateRef or displayName into the buffer (they are owned by the controls above)', () => {
     const scaffold = buildCreateScaffold(template({ defaultImage: 'x:1' }), DOCS);
     // No active or commented templateRef / displayName key — only the explanatory note.

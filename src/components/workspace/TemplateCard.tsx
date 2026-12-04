@@ -3,6 +3,7 @@ import { Check, BuildCircle } from '@mui/icons-material';
 import type { KeyboardEvent, ReactNode } from 'react';
 import type { WorkspaceTemplate } from '../../types';
 import { strings } from '../../constants';
+import { pinnedAccessType } from '../../utils';
 import { getAppTypeLogo } from '../icons/appTypeLogo';
 import styles from './TemplateCard.module.css';
 
@@ -15,7 +16,8 @@ interface TemplateCardProps extends TemplateCardBaseProps {
   template: WorkspaceTemplate;
 }
 
-// Card content is just: displayName (title), then name + namespace (both dimmed). The
+// Card content is just: displayName (title), then name + namespace (both dimmed), then
+// whether its workspaces are private or public when the template pins accessType. The
 // description, when present, is surfaced on hover via a tooltip rather than inline.
 function CardShell({
   selected,
@@ -67,6 +69,7 @@ function CardShell({
 
 export function TemplateCard({ template, selected, onClick }: TemplateCardProps) {
   const title = template.spec.displayName ?? template.metadata.name;
+  const pinnedAccess = pinnedAccessType(template.spec);
   return (
     <CardShell
       selected={selected}
@@ -77,6 +80,7 @@ export function TemplateCard({ template, selected, onClick }: TemplateCardProps)
         <>
           <Typography className={styles.meta}>{template.metadata.name}</Typography>
           <Typography className={styles.meta}>{template.metadata.namespace}</Typography>
+          {pinnedAccess && <Typography className={styles.access}>{strings.workspace.templatePinnedAccess(pinnedAccess)}</Typography>}
         </>
       }
       tooltip={template.spec.description || undefined}

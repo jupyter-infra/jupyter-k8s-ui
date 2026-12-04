@@ -1,0 +1,42 @@
+# A non-default template that PINS both sharing types to OwnerOnly
+# (allowCustomAccessType/allowCustomOwnershipType: false). Used by pinned-access.spec.ts:
+# the simple form locks the access toggle to Private, the card says "Private workspaces",
+# and the operator rejects any other value.
+apiVersion: workspace.jupyter.org/v1alpha1
+kind: WorkspaceTemplate
+metadata:
+  name: access-private-template
+  namespace: default
+  labels:
+    workspace.jupyter.org/default-template: 'false'
+spec:
+  displayName: Private Only
+  description: Every workspace is private
+  defaultAccessType: OwnerOnly
+  defaultOwnershipType: OwnerOnly
+  allowCustomAccessType: false
+  allowCustomOwnershipType: false
+  appType: jupyterlab
+  defaultImage: nginx:latest
+  allowedImages:
+    - nginx:latest
+  defaultResources:
+    requests:
+      cpu: '100m'
+      memory: '128Mi'
+    limits:
+      cpu: '500m'
+      memory: '512Mi'
+  resourceBounds:
+    resources:
+      cpu:
+        min: '100m'
+        max: '2'
+      memory:
+        min: '128Mi'
+        max: '2Gi'
+  primaryStorage:
+    defaultSize: '1Gi'
+    minSize: '1Gi'
+    maxSize: '10Gi'
+    defaultMountPath: '/data'

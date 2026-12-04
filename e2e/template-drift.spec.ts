@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
-import { expectOnPath, waitForCardStatusByName } from './test-utils';
+import { expectOnPath, waitForCardStatusByName, KUBE_CONTEXT } from './test-utils';
 import { execFileSync } from 'node:child_process';
 
 // Template DRIFT on edit: a template's defaultImage can change AFTER a workspace was created,
@@ -15,7 +15,7 @@ import { execFileSync } from 'node:child_process';
 
 const RUN_ID = `e2e-drift-${Date.now()}`;
 const WS_NAME = `${RUN_ID}-ws`;
-const CONTEXT = `kind-${process.env.E2E_KIND_CLUSTER || 'jupyter-k8s-dev'}`;
+const CONTEXT = KUBE_CONTEXT;
 const TEMPLATE = 'fixed-image-drift-template';
 const ORIGINAL_IMAGE = 'nginx:latest';
 const DRIFTED_IMAGE = 'nginx:1.27';

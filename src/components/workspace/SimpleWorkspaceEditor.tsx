@@ -112,6 +112,19 @@ function seedFromSpec(
     idleEnabled = true;
   }
 
+  // Conform accessType to a template that pins it. The operator re-checks the pin on every
+  // update and the locked toggle leaves the user no way to fix a stored value that differs
+  // (a template pinned after the workspace was created), so set it and disclose the change.
+  // An unset accessType counts as the ownership type, as the operator's defaulter makes it.
+  let accessType = spec.accessType ?? 'Public';
+  if (controls.accessPinnedBy) {
+    const effective = spec.accessType ?? spec.ownershipType ?? 'Public';
+    if (effective !== controls.accessType) {
+      adjustments.push({ field: 'accessType', from: accessLabel(effective), to: accessLabel(controls.accessType) });
+    }
+    accessType = controls.accessType;
+  }
+
   return {
     values: {
       cpu: cpu.value,
@@ -119,13 +132,17 @@ function seedFromSpec(
       storage: storedStorage,
       accelerators,
       image: image.value,
-      accessType: spec.accessType ?? 'Public',
+      accessType,
       idleEnabled,
       idleTimeout,
     },
     adjustments,
     hasIdleBlock,
   };
+}
+
+function accessLabel(accessType: 'Public' | 'OwnerOnly'): string {
+  return accessType === 'OwnerOnly' ? strings.common.private : strings.common.public;
 }
 
 export function SimpleWorkspaceEditor({ workspace, displayName, onDisplayNameChange, onSwitchToYaml }: SimpleWorkspaceEditorProps) {
@@ -206,8 +223,9 @@ export function SimpleWorkspaceEditor({ workspace, displayName, onDisplayNameCha
     // Re-send the existing templateRef unchanged (template is locked on simple edit).
     if (storedRef) request.templateRef = storedRef;
 
-    // Access toggle drives accessType only; ownership left untouched (not sent).
-    request.accessType = values.accessType;
+    // Access toggle drives accessType only; ownership left untouched (not sent). A template
+    // pin wins over the toggle (locked anyway): the operator rejects any other value.
+    request.accessType = controls.accessPinnedBy ? controls.accessType : values.accessType;
 
     if (shouldSendResources) {
       // Preserve stored requests verbatim UNLESS the template dictates them; the slider
@@ -352,6 +370,8 @@ function ConformBanner({ adjustments, onDismiss }: { adjustments: ConformAdjustm
         return ws.editConformIdleTimeout(a.from, a.to);
       case 'idleEnabled':
         return ws.editConformIdleEnabled;
+      case 'accessType':
+        return ws.editConformAccessType(a.from, a.to);
       case 'accelerator':
         return ws.editConformAccelerator(a.key ? (ACCELERATOR_LABELS[a.key] ?? a.key) : '', a.from, a.to);
     }

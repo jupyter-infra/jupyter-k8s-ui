@@ -1,0 +1,41 @@
+# A non-default template used ONLY by pinned-access.spec.ts. Starts FREE (default Public,
+# no pin), so a Public workspace can be created under it. The spec then pins accessType to
+# OwnerOnly (kubectl patch), leaving that workspace in violation: the edit page must conform
+# it to Private. The spec restores the free state afterward, so the fixture on disk is the
+# pristine start.
+apiVersion: workspace.jupyter.org/v1alpha1
+kind: WorkspaceTemplate
+metadata:
+  name: access-drift-template
+  namespace: default
+  labels:
+    workspace.jupyter.org/default-template: 'false'
+spec:
+  displayName: Access Drift
+  description: Access type pinned mid-test to exercise the edit conform
+  defaultAccessType: Public
+  defaultOwnershipType: OwnerOnly
+  appType: jupyterlab
+  defaultImage: nginx:latest
+  allowedImages:
+    - nginx:latest
+  defaultResources:
+    requests:
+      cpu: '100m'
+      memory: '128Mi'
+    limits:
+      cpu: '500m'
+      memory: '512Mi'
+  resourceBounds:
+    resources:
+      cpu:
+        min: '100m'
+        max: '2'
+      memory:
+        min: '128Mi'
+        max: '2Gi'
+  primaryStorage:
+    defaultSize: '1Gi'
+    minSize: '1Gi'
+    maxSize: '10Gi'
+    defaultMountPath: '/data'

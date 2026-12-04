@@ -117,8 +117,10 @@ refresh-token: ## Fetch a fresh OIDC token and set up .env for local development
 	fi; \
 	echo "Fetching OIDC token (browser may open for auth)..."; \
 	: "If this hangs, clear stale oidc-login cache locks: rm -f ~/.kube/cache/oidc-login/*.lock"; \
+	: "Capture stdout only (the ExecCredential JSON); stderr stays on the terminal, so the"; \
+	: "open-this-URL prompt shows when no browser can be launched and errors print as they happen."; \
 	TMPFILE=$$(mktemp); \
-	if ! kubectl oidc-login get-token $$OIDC_ARGS > "$$TMPFILE" 2>&1; then \
+	if ! kubectl oidc-login get-token $$OIDC_ARGS > "$$TMPFILE"; then \
 		echo ""; \
 		echo "ERROR: OIDC token fetch failed. Common causes:"; \
 		echo ""; \
@@ -130,7 +132,6 @@ refresh-token: ## Fetch a fresh OIDC token and set up .env for local development
 		echo ""; \
 		echo "  3. Network issue - ensure you can reach the OIDC issuer URL."; \
 		echo ""; \
-		cat "$$TMPFILE"; \
 		rm -f "$$TMPFILE"; \
 		exit 1; \
 	fi; \
@@ -314,15 +315,20 @@ E2E_CHART_SOURCE ?= oci://ghcr.io/jupyter-infra/charts/jupyter-k8s
 # Image for workspace pods is injected by the default WorkspaceTemplate fixture
 # (e2e/fixtures/default-template.yaml). No need to pass it to the test.
 E2E_WORKSPACE_IMAGE ?= nginx:latest
-E2E_KIND_CLUSTER ?= jupyter-k8s-dev
+# Its own cluster, not the operator repo's dev cluster (DEV_KIND_CLUSTER): this repo
+# creates and deletes it.
+E2E_KIND_CLUSTER ?= jupyter-k8s-ui-e2e
 E2E_SERVER_PORT ?= 8091
 E2E_SERVER_PID_FILE := /tmp/jupyter-k8s-ui-e2e-server-$(E2E_SERVER_PORT).pid
+E2E_KUBECONFIG := /tmp/jupyter-k8s-ui-e2e-$(E2E_KIND_CLUSTER).kubeconfig
 
 .PHONY: test-e2e
 test-e2e: setup-e2e load-images-e2e deploy-e2e ## Run Playwright E2E tests (sets up cluster + server automatically).
 	@$(MAKE) _e2e-start-server
-	@E2E_BASE_URL=http://localhost:$(E2E_SERVER_PORT) E2E_WORKSPACE_IMAGE=$(E2E_WORKSPACE_IMAGE) E2E_KIND_CLUSTER=$(E2E_KIND_CLUSTER) bunx playwright test; \
-		EXIT_CODE=$$?; \
+	@# `|| EXIT_CODE=$$?`: the recipe shell runs with -e, so a bare failing command would exit before
+	@# the server is stopped.
+	@EXIT_CODE=0; \
+		E2E_BASE_URL=http://localhost:$(E2E_SERVER_PORT) E2E_WORKSPACE_IMAGE=$(E2E_WORKSPACE_IMAGE) E2E_KIND_CLUSTER=$(E2E_KIND_CLUSTER) bunx playwright test || EXIT_CODE=$$?; \
 		$(MAKE) _e2e-stop-server; \
 		exit $$EXIT_CODE
 
@@ -410,7 +416,17 @@ _e2e-start-server:
 	@$(MAKE) _e2e-stop-server 2>/dev/null || true
 	@echo "Building frontend..."
 	@bun run build:full
+	@# A server left over from an earlier run would answer the health check below in place of
+	@# this one (with an expired token), so refuse to start rather than test against it.
+	@if curl -s -o /dev/null --max-time 2 http://localhost:$(E2E_SERVER_PORT)/; then \
+		echo "ERROR: port $(E2E_SERVER_PORT) is already in use, likely by a server from an earlier run. Stop it and retry."; \
+		exit 1; \
+	fi
+	@# The server reads its cluster from the kubeconfig's current context, so pin it to the
+	@# e2e cluster: otherwise it follows whatever context kubectl was last switched to.
+	@umask 077; kubectl config view --raw --minify --flatten --context kind-$(E2E_KIND_CLUSTER) > $(E2E_KUBECONFIG)
 	@E2E_TOKEN=$$(kubectl --context kind-$(E2E_KIND_CLUSTER) create token e2e-test -n default --duration=30m) && \
+		KUBECONFIG=$(E2E_KUBECONFIG) \
 		NODE_ENV=development \
 		DEV_ACCESS_TOKEN=$$E2E_TOKEN \
 		NAMESPACE=default \
@@ -425,7 +441,7 @@ _e2e-start-server:
 		OIDC_ISSUER_URL=https://e2e.invalid/dex \
 		OIDC_CLIENT_ID=e2e-kubectl \
 		PORT=$(E2E_SERVER_PORT) \
-		bun run server/index.ts & echo $$! > $(E2E_SERVER_PID_FILE)
+		exec bun run server/index.ts & echo $$! > $(E2E_SERVER_PID_FILE)
 	@for i in $$(seq 1 30); do \
 		if curl -sf http://localhost:$(E2E_SERVER_PORT)/api/v1/health > /dev/null 2>&1; then \
 			echo "Server ready on port $(E2E_SERVER_PORT)."; \

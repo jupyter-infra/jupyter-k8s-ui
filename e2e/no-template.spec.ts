@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
-import { expectOnPath, waitForCardStatusByName } from './test-utils';
+import { expectOnPath, waitForCardStatusByName, KUBE_CONTEXT } from './test-utils';
 import { execFileSync } from 'node:child_process';
 
 // No-template create flow: when NO WorkspaceTemplate is flagged the default, the picker
@@ -18,7 +18,7 @@ import { execFileSync } from 'node:child_process';
 
 const RUN_ID = `e2e-notmpl-${Date.now()}`;
 const WS_NAME = `${RUN_ID}-ws`;
-const CONTEXT = `kind-${process.env.E2E_KIND_CLUSTER || 'jupyter-k8s-dev'}`;
+const CONTEXT = KUBE_CONTEXT;
 
 function setDefaultFlag(value: 'true' | 'false') {
   execFileSync(
