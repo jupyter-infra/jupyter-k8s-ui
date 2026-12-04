@@ -187,9 +187,6 @@ function SetupDialog({ workspace, clusterName, alias, actions }: SetupDialogProp
             <CommandBlock command={kubectlOpenCommand(workspace, { editor, context: clusterName })} />
           </li>
         </ol>
-        <Typography variant="caption" color="text.secondary" component="p" sx={{ mt: 2 }}>
-          {strings.remote.aliasNote(clusterName)}
-        </Typography>
       </DialogContent>
       <DialogActions sx={{ px: 3, pb: 2, justifyContent: editor ? 'flex-end' : 'space-between' }}>
         <Button onClick={actions.closeDialog} variant="outlined">

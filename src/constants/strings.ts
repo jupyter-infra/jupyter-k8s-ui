@@ -294,8 +294,6 @@ export const strings = {
     stepOpenCommand: 'If the editor cannot connect, this command signs you in and opens it:',
     stepOpenCommandAnyEditor: (opened: string, flags: string) =>
       `If the editor cannot connect, this command signs you in and opens ${opened}. Add ${flags} for another editor:`,
-    aliasNote: (cluster: string) =>
-      `The alias uses the cluster name "${cluster}", the name the command above installs the SSH entry under. An entry kept under another name is reached with kubectl workspace open.`,
     pluginInstallUrl: 'https://github.com/jupyter-infra/kubectl-workspace#install',
   },
 
