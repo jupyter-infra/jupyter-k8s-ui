@@ -1,5 +1,5 @@
 import { useParams } from 'react-router-dom';
-import { useNamespacedNavigate } from '../hooks';
+import { useNamespacedNavigate, useRemoteAccessActions } from '../hooks';
 import { NamespacedLink } from '../components';
 import { Typography, Button, Chip, CircularProgress, Box, Stack, Paper, Tooltip } from '@mui/material';
 import {
@@ -25,12 +25,14 @@ import {
   getWorkspaceStatusLabel,
   getStatusChipColor,
   getWorkspaceOwner,
-  isOwnerOrPublic,
   acceleratorLimits,
   formatCpuCores,
   formatMemoryGiB,
+  canOpenInBrowser,
 } from '../utils';
-import type { WorkspaceCondition } from '../types';
+import { RemoteAccessControls, RemoteAccessDialog } from '../components/workspace/RemoteAccess';
+import { remoteAccessReason } from '../components/workspace/remoteAccessReason';
+import type { Workspace, WorkspaceCondition } from '../types';
 import { strings, ACCELERATOR_LABELS } from '../constants';
 import styles from './WorkspaceDetail.module.css';
 
@@ -79,10 +81,7 @@ function InfoRow({ label, value }: { label: React.ReactNode; value: React.ReactN
 export function WorkspaceDetail() {
   const { name } = useParams<{ name: string }>();
   const navigate = useNamespacedNavigate();
-  const { user } = useAuth();
   const { data: workspace, isLoading, error } = useWorkspace(name ?? '');
-  const startMutation = useStartWorkspace();
-  const stopMutation = useStopWorkspace();
 
   if (isLoading) {
     return (
@@ -105,13 +104,27 @@ export function WorkspaceDetail() {
     );
   }
 
+  return <WorkspaceDetailContent workspace={workspace} />;
+}
+
+// The page once the workspace is loaded; the remote access state is read once here and shared by the Remote access
+// panel, the Information row and the dialog.
+function WorkspaceDetailContent({ workspace }: { workspace: Workspace }) {
+  const navigate = useNamespacedNavigate();
+  const { user } = useAuth();
+  const startMutation = useStartWorkspace();
+  const stopMutation = useStopWorkspace();
+  const remote = useRemoteAccessActions(workspace);
+  const sshOffered = !remote.isLoading && remote.state === 'ssh';
+  const remoteReason = remoteAccessReason(workspace, remote);
+
   const workspaceStatus = getWorkspaceStatus(workspace);
   const { label: statusLabel } = getWorkspaceStatusLabel(workspace);
   const accessURL = workspace.status?.accessURL;
   const isRunning = workspace.spec.desiredStatus === 'Running';
   const owner = getWorkspaceOwner(workspace);
   const ownerMatch = checkIsOwner(owner, user?.k8sUser);
-  const canOpen = workspaceStatus === 'Running' && accessURL && isOwnerOrPublic(workspace, user?.k8sUser);
+  const canOpen = canOpenInBrowser(workspace, user?.k8sUser);
 
   const handleStart = () => startMutation.mutate(workspace.metadata.name);
   const handleStop = () => stopMutation.mutate(workspace.metadata.name);
@@ -166,6 +179,14 @@ export function WorkspaceDetail() {
 
       <Stack direction="row" gap={3} className={styles.content}>
         <Box className={styles.mainColumn}>
+          {sshOffered && (
+            <Paper className={styles.section} elevation={0}>
+              <Typography variant="h6" className={styles.sectionTitle}>
+                {strings.remote.remoteAccess}
+              </Typography>
+              <RemoteAccessControls workspace={workspace} actions={remote} />
+            </Paper>
+          )}
           <Paper className={styles.section} elevation={0}>
             <Typography variant="h6" className={styles.sectionTitle}>
               {strings.workspace.detailConditions}
@@ -202,6 +223,7 @@ export function WorkspaceDetail() {
               />
               <InfoRow label="Template" value={<Chip size="small" label={workspace.spec.templateRef?.name ?? 'none'} variant="outlined" />} />
               <InfoRow label="Access" value={<Chip size="small" label={workspace.spec.accessType === 'Public' ? 'Public' : 'Private'} variant="outlined" />} />
+              {remoteReason !== undefined && <InfoRow label={strings.remote.remoteAccess} value={remoteReason} />}
               <InfoRow
                 label="Idle shutdown"
                 value={
@@ -262,6 +284,7 @@ export function WorkspaceDetail() {
           </Paper>
         </Box>
       </Stack>
+      <RemoteAccessDialog workspace={workspace} actions={remote} />
     </Box>
   );
 }

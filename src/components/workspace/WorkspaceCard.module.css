@@ -26,7 +26,7 @@
 }
 
 /* App-type logo left of the title/name block: flush to the top, tinted with the theme
-   color (the SVG uses fill=currentColor). Fixed square keeps rows aligned across cards. */
+   color when the SVG uses fill=currentColor. Fixed square keeps rows aligned across cards. */
 .appLogo {
   flex-shrink: 0;
   display: flex;
@@ -57,6 +57,13 @@
   font-size: 14px;
 }
 
+/* The editors take the footer's first line; the other actions follow on the next. The 3px put the caption
+   above the icon of the first action on that line, which sits that far inside its button. */
+.editors {
+  flex: 0 0 100%;
+  padding-left: 3px;
+}
+
 .actions {
   padding: 12px 24px;
   border-top: 1px solid var(--color-divider);
@@ -64,6 +71,7 @@
   display: flex;
   flex-direction: row;
   align-items: center;
+  flex-wrap: wrap;
   gap: 8px;
   background-color: rgba(0, 0, 0, 0.02);
 }

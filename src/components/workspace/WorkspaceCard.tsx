@@ -1,7 +1,7 @@
 import { Card, CardContent, Typography, IconButton, Chip, Button, Menu, MenuItem, ListItemIcon, Stack, Box, Divider } from '@mui/material';
 import { PlayArrow, Stop, OpenInNew, MoreVert, Delete, Circle, Speed, Memory, DeveloperBoard, Storage, Info, Edit } from '@mui/icons-material';
 import { useState } from 'react';
-import { useNamespacedNavigate } from '../../hooks';
+import { useCopyToClipboard, useNamespacedNavigate, useRemoteAccessActions } from '../../hooks';
 import type { Workspace } from '../../types';
 import { useStartWorkspace, useStopWorkspace, useDeleteWorkspace } from '../../api';
 import { useAuth } from '../../context';
@@ -12,12 +12,15 @@ import {
   getStatusChipColor,
   isOwner as checkIsOwner,
   getWorkspaceOwner,
-  isOwnerOrPublic,
   acceleratorLimits,
   formatCpuCores,
   formatMemoryGiB,
+  canOpenInBrowser,
 } from '../../utils';
 import { getAppTypeLogo } from '../icons/appTypeLogo';
+import { COPY_TOAST_MS, CopyToast } from '../ui/CopyButton';
+import { OpenInEditors, RemoteAccessDialog } from './RemoteAccess';
+import { remoteAccessMenuItems } from './remoteAccessMenu';
 import { strings, ACCELERATOR_LABELS } from '../../constants';
 import styles from './WorkspaceCard.module.css';
 
@@ -47,7 +50,9 @@ export function WorkspaceCard({ workspace }: WorkspaceCardProps) {
   const owner = getWorkspaceOwner(workspace);
   const ownerMatch = checkIsOwner(owner, user?.k8sUser);
 
-  const canOpen = workspaceStatus === 'Running' && accessURL && isOwnerOrPublic(workspace, user?.k8sUser);
+  const canOpen = canOpenInBrowser(workspace, user?.k8sUser);
+  const remote = useRemoteAccessActions(workspace);
+  const [copyState, copy] = useCopyToClipboard(COPY_TOAST_MS);
   const isRunning = spec.desiredStatus === 'Running';
 
   const handleOpen = () => {
@@ -147,6 +152,11 @@ export function WorkspaceCard({ workspace }: WorkspaceCardProps) {
         </CardContent>
 
         <Box className={styles.actions}>
+          {remote.alias !== undefined && (
+            <Box className={styles.editors}>
+              <OpenInEditors actions={remote} alias={remote.alias} />
+            </Box>
+          )}
           <Button size="small" startIcon={<Info fontSize="small" />} onClick={handleViewDetails} color="secondary">
             {strings.workspace.details}
           </Button>
@@ -192,6 +202,8 @@ export function WorkspaceCard({ workspace }: WorkspaceCardProps) {
               <Typography variant="body2">{strings.workspace.edit}</Typography>
             </MenuItem>
           )}
+          {remoteAccessMenuItems(remote, { closeMenu: handleMenuClose, copy })}
+          {/* Delete stays last, so a slip below the other entries lands outside the menu. */}
           {ownerMatch && <Divider />}
           {ownerMatch && (
             <MenuItem onClick={handleDeleteClick}>
@@ -204,6 +216,9 @@ export function WorkspaceCard({ workspace }: WorkspaceCardProps) {
             </MenuItem>
           )}
         </Menu>
+        <RemoteAccessDialog workspace={workspace} actions={remote} />
+        {/* The menu closes on the click, so its copy entry reports in a toast. */}
+        {remote.alias !== undefined && <CopyToast state={copyState} copied={strings.remote.sshCopied} failed={strings.remote.sshCopyFailed} />}
       </Card>
 
       {ownerMatch && (

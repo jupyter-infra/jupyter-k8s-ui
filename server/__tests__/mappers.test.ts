@@ -53,6 +53,30 @@ describe('workspaceToResponse', () => {
     expect(res.status?.conditions[0]).toEqual({ type: 'Available', status: 'True', reason: '', message: '' });
   });
 
+  test('passes status.connectionTypes through verbatim', () => {
+    const ws: K8sWorkspace = {
+      apiVersion: 'workspace.jupyter.org/v1alpha1',
+      kind: 'Workspace',
+      metadata: { name: 'x', namespace: 'y' },
+      spec: {},
+      status: { accessURL: 'https://ws.example.com', conditions: [], connectionTypes: ['web-ui', 'ssh-over-websocket'] },
+    };
+    expect(workspaceToResponse(ws).status?.connectionTypes).toEqual(['web-ui', 'ssh-over-websocket']);
+  });
+
+  // Operators from before the field never set it; the frontend reads its absence as a browser route only,
+  // so the mapper must not default it to an empty list.
+  test('leaves connectionTypes absent when the status has none', () => {
+    const ws: K8sWorkspace = {
+      apiVersion: 'workspace.jupyter.org/v1alpha1',
+      kind: 'Workspace',
+      metadata: { name: 'x', namespace: 'y' },
+      spec: {},
+      status: { accessURL: 'https://ws.example.com', conditions: [] },
+    };
+    expect('connectionTypes' in (workspaceToResponse(ws).status ?? {})).toBe(false);
+  });
+
   test('omits status when workspace has none', () => {
     const ws: K8sWorkspace = {
       apiVersion: 'workspace.jupyter.org/v1alpha1',

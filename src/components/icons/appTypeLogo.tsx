@@ -1,4 +1,4 @@
-// App-type logo registry — maps a template's `spec.appType` to a brand logo.
+// App-type logo registry — maps a template's `spec.appType` to a logo.
 //
 // Derives the card icon from the *appType* (a stable, semantic field) rather than the
 // template's `metadata.name` (which killed the old hardcoded per-name map). Unknown app
@@ -9,7 +9,9 @@
 
 import type { ComponentType, SVGProps, ReactNode } from 'react';
 import { Apps } from '@mui/icons-material';
+import { normalizeAppType } from '../../constants';
 import JupyterLogo from '../../assets/logos/jupyter.svg?react';
+import CodeEditorLogo from '../../assets/logos/code-editor.svg?react';
 
 type LogoComponent = ComponentType<SVGProps<SVGSVGElement>>;
 
@@ -20,12 +22,10 @@ type LogoComponent = ComponentType<SVGProps<SVGSVGElement>>;
 const APP_TYPE_LOGOS: Record<string, LogoComponent> = {
   jupyter: JupyterLogo,
   jupyterlab: JupyterLogo,
+  // Several editors open a `vscode` workspace, so its mark is a code editor window and not one editor's logo.
+  vscode: CodeEditorLogo,
   // future: admin-supplied logos.
 };
-
-function normalizeAppType(appType: string): string {
-  return appType.toLowerCase().replace(/[-_\s]/g, '');
-}
 
 // Returns a rendered logo for the given appType, or a neutral <Apps/> fallback. The branded
 // logo carries a `data-testid="app-type-logo-svg"` so tests can distinguish a real logo from

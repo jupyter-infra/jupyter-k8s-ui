@@ -13,6 +13,10 @@ export const strings = {
     delete: 'Delete',
     deleting: 'Deleting...',
     back: 'Back',
+    close: 'Close',
+    copied: 'Copied!',
+    copyFailed: 'Copy failed',
+    copyCommand: (command: string) => `Copy ${command}`,
     private: 'Private',
     public: 'Public',
     cores: 'cores',
@@ -254,6 +258,43 @@ export const strings = {
     bannerAction: 'Get script',
     bannerHint: 'Always available via the',
     bannerHintIcon: 'in the toolbar.',
+  },
+
+  // The open controls for a workspace over SSH and their setup dialog. Sentences with an inline link are assembled
+  // in the component from the fragments around the link text.
+  remote: {
+    openIn: (editor: string) => `Open in ${editor}`,
+    openInCaption: 'Open in',
+    terminalCaption: 'From a terminal',
+    copySsh: 'Copy SSH command',
+    sshCopied: 'SSH command copied',
+    sshCopyFailed: 'Could not copy the SSH command',
+    setup: 'Setup instructions',
+    setupTitle: 'Remote access setup',
+    remoteAccess: 'Remote access',
+    remoteAccessOwnerOnly: 'Available to the owner only',
+    remoteAccessPlatform: "Through the platform's own tools",
+    remoteAccessDisabled: 'Not enabled',
+    dialogIntro: (editor: string) =>
+      `${editor} opens this workspace over SSH through the kubectl-workspace plugin. If ${editor} did not open, set up this computer once, then use Open in ${editor} below.`,
+    setupIntro:
+      'Desktop editors open this workspace over SSH through the kubectl-workspace plugin. Set up this computer once, then open the workspace with one of the editors below.',
+    stepEditorBefore: 'Install',
+    stepEditorLast: 'or',
+    stepExtensionBefore: 'Each needs its Remote-SSH extension:',
+    stepExtensionFor: 'for',
+    stepKubectlBefore: 'Configure kubectl for this cluster from the',
+    stepKubectlLink: 'Kubectl Access page',
+    stepPluginBefore: 'Install the kubectl-workspace plugin by following its',
+    stepPluginLink: 'install instructions',
+    stepPluginAfter: ', which put the kubectl-workspace binary on your PATH.',
+    stepSshConfig: 'Once per cluster, install the SSH configuration entry:',
+    stepConnect: (editor?: string) =>
+      editor ? `Then open the workspace with Open in ${editor}, or from a terminal:` : 'Then open the workspace in your editor, or from a terminal:',
+    stepOpenCommand: 'If the editor cannot connect, this command signs you in and opens it:',
+    stepOpenCommandAnyEditor: (opened: string, flags: string) =>
+      `If the editor cannot connect, this command signs you in and opens ${opened}. Add ${flags} for another editor:`,
+    pluginInstallUrl: 'https://github.com/jupyter-infra/kubectl-workspace#install',
   },
 
   error: {

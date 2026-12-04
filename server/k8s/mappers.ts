@@ -19,6 +19,7 @@ export function workspaceToResponse(ws: K8sWorkspace): WorkspaceResponse {
             message: c.message ?? '',
             lastTransitionTime: c.lastTransitionTime,
           })),
+          ...(ws.status.connectionTypes && { connectionTypes: ws.status.connectionTypes }),
         }
       : undefined,
   };

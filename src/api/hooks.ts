@@ -1,8 +1,9 @@
 import { useQuery, useInfiniteQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { apiClient } from './client';
-import type { CreateWorkspaceRequest, UpdateWorkspaceRequest, Workspace, AdvancedWorkspacePayload } from '../types';
-import { findTrueCondition, getWorkspaceStatus, isOwnerOrPublic } from '../utils';
-import { isAuthError } from './auth-interceptor';
+import type { CreateWorkspaceRequest, UpdateWorkspaceRequest, Workspace, AdvancedWorkspacePayload, ClusterAccessInfo } from '../types';
+import { findTrueCondition, getWorkspaceStatus, isAliasLabel, isOwnerOrPublic, remoteAccessState } from '../utils';
+import type { RemoteAccessState } from '../utils';
+import { ApiError, isAuthError } from './auth-interceptor';
 import { useNamespace, namespaceKeys } from '../context/NamespaceContext';
 import { useAuth } from '../context/AuthContext';
 
@@ -56,15 +57,48 @@ export function useAccessStrategies() {
   });
 }
 
+// Resolves to null on a deployment without the cluster access configuration (the server answers 404). A query
+// left in the error state is refetched by every new observer, so the null is cached too, for a minute: a
+// deployment that gains the configuration shows it on the next page within that time.
 export function useClusterAccess(enabled = true) {
   return useQuery({
     queryKey: clusterAccessKeys.all,
-    queryFn: () => apiClient.getClusterAccess(),
-    staleTime: 30 * 60 * 1000,
+    queryFn: async (): Promise<ClusterAccessInfo | null> => {
+      try {
+        return await apiClient.getClusterAccess();
+      } catch (error) {
+        if (error instanceof ApiError && error.status === 404) return null;
+        throw error;
+      }
+    },
+    staleTime: (query) => (query.state.data === null ? 60 * 1000 : 30 * 60 * 1000),
     gcTime: 60 * 60 * 1000,
-    retry: false,
     enabled,
   });
+}
+
+export interface RemoteAccess {
+  state: RemoteAccessState;
+  // The alias label, once the viewer may connect over SSH: the cluster name the Kubectl Access page is
+  // configured with, requested only then, and only when the plugin accepts it as a label. Without it the
+  // page cannot build the alias.
+  clusterName: string | undefined;
+  // The viewer's identity or the cluster access answer is still on its way.
+  isLoading: boolean;
+}
+
+// What remote access the viewer has to a workspace, with the cluster name the SSH controls build the alias from.
+export function useRemoteAccess(workspace: Workspace): RemoteAccess {
+  const { user, isLoading: viewerLoading } = useAuth();
+  const state = remoteAccessState(workspace, user?.k8sUser);
+  const offered = state === 'ssh';
+  const { data, isFetching } = useClusterAccess(offered);
+  return {
+    state,
+    clusterName: offered && isAliasLabel(data?.clusterName) ? data.clusterName : undefined,
+    // A fetch with no answer yet, whether the first one or a refetch after an earlier failure.
+    isLoading: viewerLoading || (offered && data === undefined && isFetching),
+  };
 }
 
 // poll: false reads the list once for a page that shows no status, such as the create form.

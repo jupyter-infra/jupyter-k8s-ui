@@ -133,6 +133,11 @@ validation layer.
 - K8s clients are cached per JWT hash (10min TTL, max 100 clients)
 - React Query polls the workspace list every 60s, or every 3s while a workspace this viewer could open (owner or Public) or asked to start or stop is transitioning. `isWorkspaceTransitioning` in `src/api/hooks.ts` is a pure check: an active Progressing or Deleting condition dated by its `lastTransitionTime`, a Start or Stop this tab requested, or a workspace not yet reconciled, each counting for 15 minutes. A request is forgotten when the API rejects it, or once a fetch shows the workspace settled or an active condition recorded after the request; while it stands it also keeps the fast rate on a stalled start whose condition has aged past the bound. The detail page uses the same two rates for the workspace it shows.
 - Workspace ownership tracked via `workspace.jupyter.org/created-by` annotation
+- **Open controls:** a workspace opens in the browser (the web `Open`) or in a desktop editor on the user's computer over SSH (one "Open in" button per editor). The web `Open` follows `canOpenInBrowser` and the editor buttons follow `remoteAccessState`, both in `src/utils/remoteAccess.ts`; what an app type implies (`vscode` serves no browser UI) is in `src/constants/appTypes.ts`.
+  - An editor button links to the SSH alias `<workspace>.<namespace>.<cluster>.jk8s`, which the `kubectl workspace` plugin routes; `<cluster>` is `CLUSTER_NAME`. The setup dialog prints that plugin's commands (`sshConfigCommand` and `kubectlOpenCommand` in the same file), so their flags follow the plugin's CLI.
+  - The buttons show when the workspace is Running, the viewer is its owner or it is Public, `status.connectionTypes` lists `ssh-over-websocket` and `GET /cluster-access` answers.
+  - Adding an editor is one entry in `src/constants/editors.ts` plus its logo in `src/components/icons/editorIcon.tsx`.
+  - `status.connectionTypes` needs operator v0.5.0 or later.
 - Vite proxies `/api` to `http://localhost:8090` in dev mode
 - **Multi-namespace:** The app presents one namespace at a time but lets the user switch.
   A `NamespaceContext` holds the active namespace; query keys include it so caches never leak.
@@ -174,6 +179,10 @@ validation layer.
 - `monaco-editor` is pinned to `~0.54.x`: 0.55 changed the worker protocol and breaks
   monaco-yaml's language worker ("Missing method: doValidation"). Don't bump to 0.55+
   until monaco-yaml supports it.
+
+## Logos
+
+Refer to [`src/assets/logos/AGENTS.md`](src/assets/logos/AGENTS.md)
 
 ## Testing
 

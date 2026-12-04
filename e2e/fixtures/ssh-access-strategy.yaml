@@ -1,0 +1,16 @@
+# Access strategy for the remote-access e2e (e2e/remote-access.spec.ts). The WebSocket URL template is what
+# makes the operator list ssh-over-websocket in status.connectionTypes, once it holds a JWT secret
+# (extensionApi.jwtSecret.enable in deploy-e2e); the bearer-auth template adds web-ui. No access resources:
+# Kind has no router, and the field does not depend on one.
+apiVersion: workspace.jupyter.org/v1alpha1
+kind: WorkspaceAccessStrategy
+metadata:
+  name: e2e-ssh
+  namespace: default
+spec:
+  displayName: SSH over WebSocket (e2e)
+  accessResourceTemplates: []
+  accessURLTemplate: 'https://e2e.invalid/workspaces/{{ .Workspace.Namespace }}/{{ .Workspace.Name }}/'
+  bearerAuthURLTemplate: 'https://e2e.invalid/workspaces/{{ .Workspace.Namespace }}/{{ .Workspace.Name }}/bearer-auth'
+  webSocketURLTemplate: 'https://e2e.invalid/workspaces/{{ .Workspace.Namespace }}/{{ .Workspace.Name }}/ssh-ws'
+  createConnectionHandler: k8s-native

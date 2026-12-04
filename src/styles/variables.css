@@ -8,6 +8,7 @@
 
 :root,
 [data-theme='light'] {
+  --font-mono: 'Source Code Pro', 'SF Mono', Menlo, Consolas, monospace;
   --color-primary: #f37626;
   --color-primary-light: #f59b5c;
   --color-primary-dark: #d35f15;

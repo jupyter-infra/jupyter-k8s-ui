@@ -95,7 +95,7 @@
 }
 
 .resourceValue {
-  font-family: 'Source Code Pro', 'SF Mono', Menlo, Consolas, monospace;
+  font-family: var(--font-mono);
   font-size: 15px;
   font-weight: 600;
   color: var(--color-text-primary);

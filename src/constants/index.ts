@@ -1,4 +1,6 @@
 export { strings, imageOptions, resourceBounds, ACCELERATOR_LABELS } from './strings';
+export { EDITORS, EDITOR_INFO, type Editor } from './editors';
+export { normalizeAppType, hasBrowserUI } from './appTypes';
 
 // Resource calculation constants
 export const RESOURCE_DEFAULTS = {
