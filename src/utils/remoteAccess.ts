@@ -118,6 +118,15 @@ function shellWord(folder: string): string | undefined {
   return /^[A-Za-z0-9_./ -]+$/.test(folder) ? `'${folder}'` : undefined;
 }
 
+// The editor the plugin's `open` launches when no --editor is given.
+export const DEFAULT_OPEN_EDITOR: Editor = 'vscode';
+
+// The --editor flags of the editors `open` does not launch by default, as the setup dialog names them.
+export const otherEditorFlags = (): string =>
+  EDITORS.filter((editor) => editor !== DEFAULT_OPEN_EDITOR)
+    .map((editor) => `--editor ${editor}`)
+    .join(' or ');
+
 // The plugin's `open` launches VS Code unless --editor names another editor, looks the workspace up in the current
 // kubectl context unless --context names the one the Kubectl Access script creates for the cluster, and opens its
 // default folder unless --remote-path names the one the editor links open.
@@ -128,7 +137,7 @@ export function kubectlOpenCommand(workspace: Workspace, { editor, context }: { 
     `kubectl workspace open ${workspace.metadata.name} -n ${workspace.metadata.namespace}`,
     context !== undefined && `--context ${context}`,
     remotePath !== undefined && `--remote-path ${remotePath}`,
-    editor !== undefined && editor !== 'vscode' && `--editor ${editor}`,
+    editor !== undefined && editor !== DEFAULT_OPEN_EDITOR && `--editor ${editor}`,
   ]
     .filter(Boolean)
     .join(' ');

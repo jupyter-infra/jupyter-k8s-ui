@@ -7,6 +7,7 @@ import {
   editorRemoteLink,
   isAliasLabel,
   kubectlOpenCommand,
+  otherEditorFlags,
   remoteAccessState,
   remoteFolder,
   sshAlias,
@@ -257,6 +258,10 @@ describe("the host in an editor's link", () => {
       .filter((alias) => readByEach(hostOf(editorRemoteLink('vscode', alias, FOLDER))).some((read) => read !== alias));
     expect(misread.slice(0, 5)).toEqual([]);
   });
+});
+
+test('the flags of the editors the open command does not launch by default, in the order the controls offer them', () => {
+  expect(otherEditorFlags()).toBe('--editor cursor or --editor kiro');
 });
 
 describe('editorOrder', () => {

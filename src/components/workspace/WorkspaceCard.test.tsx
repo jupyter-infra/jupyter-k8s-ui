@@ -347,6 +347,12 @@ describe('WorkspaceCard open controls', () => {
     });
     const dialog = screen.getByRole('dialog');
     expect(within(dialog).getByRole('heading', { name: 'Remote access setup' })).toBeDefined();
+    // No editor is chosen here, so the caption names the one the command opens and the flags for the others.
+    expect(
+      within(dialog).getByText(
+        'If the editor cannot connect, this command signs you in and opens VS Code. Add --editor cursor or --editor kiro for another editor:',
+      ),
+    ).toBeDefined();
     expect(
       within(dialog)
         .getAllByRole('link', { name: /^open in /i })

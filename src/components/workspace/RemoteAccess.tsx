@@ -2,7 +2,16 @@ import { Button, Dialog, DialogActions, DialogContent, DialogTitle, Link, Stack,
 import type { Workspace } from '../../types';
 import { strings, EDITORS, EDITOR_INFO } from '../../constants';
 import type { Editor } from '../../constants';
-import { editorExtensionLink, editorOrder, editorRemoteLink, kubectlOpenCommand, sshCommand, sshConfigCommand } from '../../utils';
+import {
+  DEFAULT_OPEN_EDITOR,
+  editorExtensionLink,
+  editorOrder,
+  editorRemoteLink,
+  kubectlOpenCommand,
+  otherEditorFlags,
+  sshCommand,
+  sshConfigCommand,
+} from '../../utils';
 import type { RemoteAccessActions } from '../../hooks';
 import { editorIcon } from '../icons/editorIcon';
 import { NamespacedLink } from '../ui/NamespacedLink';
@@ -173,7 +182,7 @@ function SetupDialog({ workspace, clusterName, alias, actions }: SetupDialogProp
             </Typography>
             <CommandBlock command={sshCommand(alias)} />
             <Typography variant="body2" sx={{ mt: 1.5, mb: 0.75 }}>
-              {strings.remote.stepOpenCommand}
+              {editor ? strings.remote.stepOpenCommand : strings.remote.stepOpenCommandAnyEditor(EDITOR_INFO[DEFAULT_OPEN_EDITOR].name, otherEditorFlags())}
             </Typography>
             <CommandBlock command={kubectlOpenCommand(workspace, { editor, context: clusterName })} />
           </li>
